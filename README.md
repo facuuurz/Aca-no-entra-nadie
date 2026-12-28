@@ -29,6 +29,7 @@ Después abrí http://localhost:8000
 | C | Agacharse de noche |
 | E mantenido | Reparar, atar o usar el armario de noche |
 | R, T, G | Luces, voz y 911 de noche |
+| Esc o P | Menú con opciones y controles |
 
 ## Código
 
@@ -37,6 +38,7 @@ Después abrí http://localhost:8000
 | `js/main.js` | Flujo del juego, controles e interfaz |
 | `js/sim.js` | Simulación de la noche |
 | `js/oculto.js` | Modo Escondido |
+| `js/menu.js` | Lista de controles y opciones por defecto |
 | `js/data.js` | Casas, equipos, ladrones y precios |
 | `js/world.js`, `js/view.js`, `js/stage.js` | Casa, animación y render |
 
