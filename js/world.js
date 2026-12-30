@@ -102,7 +102,7 @@ export async function buildWorld(L, g, Q) {
   plant(tree, -lw / 2 - 2.2, -ld / 2 + 2, .085, rnd() * 6, green[0]); plant(tree, lw / 2 + 6.4, zF + 1.6, .072, rnd() * 6, L.id % 2 ? '#b48ae0' : '#e39ac4'); plant(tree, -lw / 2 - 3.4, zF + 2, .07, rnd() * 6, green[1]); if (lw > 20) plant(tree, lw / 2 - 2.2, -ld / 2 + 2.4, .08, 2, green[2]); plant(tree, 9 + lw / 2, -ld / 2 - 3, .1, 1, green[0]);
   const bs = []; for (const o of LO) if (o.t === 'window' && o.o === 'h' && Math.abs(o.z - Z1) < .1) for (const s of [-1, 1]) bs.push([o.x + s * (o.w / 2 + .35), Z1 + 1.25]); for (const [x, z] of bs.slice(0, 6)) if (Math.abs(x - fd.x) > 1.2) plant(bush, x, z, .026 + rnd() * .01, rnd() * 6, green[Math.floor(rnd() * 3)]); plant(bush, -lw / 2 + 1, -ld / 2 + 1.1, .05, 1, green[1]); plant(bush, lw / 2 - 1.2, -ld / 2 + 1.2, .05, 2, green[2]);
   // pasto
-  { const n = Math.min(Q.grass, Math.round(lw * ld * 110)); const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute([-.012, 0, 0, .012, 0, 0, -.007, .5, .02, .007, .5, .02, 0, 1, .09], 3)); bg.setAttribute('normal', new T.Float32BufferAttribute([0, 1, .3, 0, 1, .3, 0, 1, .3, 0, 1, .3, 0, 1, .3], 3)); bg.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]); const gm = new T.MeshLambertMaterial({ color: '#5f8a3c', side: T.DoubleSide }); gm.onBeforeCompile = s => { s.uniforms.uT = wind; s.vertexShader = 'uniform float uT;varying float vH;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vH=position.y; vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.); transformed.x += position.y*position.y*sin(uT*1.6+wp.x*.8+wp.z*.6)*.25;'); s.fragmentShader = 'varying float vH;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=.5+vH*.9;'); }; const I = new T.InstancedMesh(bg, gm, n), m = new T.Matrix4(), v = new T.Vector3(), s = new T.Vector3(), qq = new T.Quaternion(), up = new T.Vector3(0, 1, 0), col = new T.Color(); let k = 0; for (let t = 0; t < n * 3 && k < n; t++) { const x = (rnd() - .5) * lw, z = (rnd() - .5) * ld; if (x > X0 - .95 && x < X1 + .95 && z > Z0 - .95 && z < Z1 + .95) continue; if (z > Z1 - 1.1 && (Math.abs(x - fd.x) < .74 || (lw > 14 && Math.abs(x - gx) < 1.44))) continue; const h = .035 + rnd() * .075; m.compose(v.set(x, 0, z), qq.setFromAxisAngle(up, rnd() * 6.28), s.set(1, h, 1)); I.setMatrixAt(k, m); I.setColorAt(k, col.setHSL(.24 + rnd() * .06, .28 + rnd() * .2, .42 + rnd() * .25)); k++; } I.count = k; I.receiveShadow = true; I.frustumCulled = false; G.add(I); }
+  { const n = Math.min(Q.grass, Math.round(lw * ld * 110)); const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute([-.012, 0, 0, .012, 0, 0, -.007, .5, .02, .007, .5, .02, 0, 1, .09], 3)); bg.setAttribute('normal', new T.Float32BufferAttribute([0, 1, .3, 0, 1, .3, 0, 1, .3, 0, 1, .3, 0, 1, .3], 3)); bg.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]); const gm = new T.MeshLambertMaterial({ color: '#c3de99', side: T.DoubleSide }); gm.onBeforeCompile = s => { s.uniforms.uT = wind; s.vertexShader = 'uniform float uT;varying float vH;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vH=position.y; vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.); transformed.x += position.y*position.y*sin(uT*1.6+wp.x*.8+wp.z*.6)*.25;'); s.fragmentShader = 'varying float vH;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=.76+vH*.48;'); }; const I = new T.InstancedMesh(bg, gm, n), m = new T.Matrix4(), v = new T.Vector3(), s = new T.Vector3(), qq = new T.Quaternion(), up = new T.Vector3(0, 1, 0), col = new T.Color(); let k = 0; for (let t = 0; t < n * 3 && k < n; t++) { const x = (rnd() - .5) * lw, z = (rnd() - .5) * ld; if (x > X0 - .95 && x < X1 + .95 && z > Z0 - .95 && z < Z1 + .95) continue; if (z > Z1 - 1.1 && (Math.abs(x - fd.x) < .74 || (lw > 14 && Math.abs(x - gx) < 1.44))) continue; const h = .035 + rnd() * .075; m.compose(v.set(x, 0, z), qq.setFromAxisAngle(up, rnd() * 6.28), s.set(1, h, 1)); I.setMatrixAt(k, m); I.setColorAt(k, col.setHSL(.24 + rnd() * .06, .28 + rnd() * .2, .42 + rnd() * .25)); k++; } I.count = k; I.receiveShadow = true; I.frustumCulled = false; G.add(I); }
   // ---- barrio
   const nq = new Quads(); mats.n1 = pbr('stucco', { color: '#b9a58a' }); mats.n2 = pbr('plaster', { color: '#9fa8a6' }); mats.n3 = pbr('brick'); mats.nr = pbr('roof'); mats.ng = pbr('roofg'); mats.wl = new T.MeshStandardMaterial({ color: '#30261a', emissive: '#ffb868', emissiveIntensity: 1.5, roughness: .3 }); mats.wd = std('#1c232b', .08, .5, { envMapIntensity: 1.6 }); mats.dr = std('#4a3322', .6);
   const nb = (x, z, w, d, face) => { const m = 'n' + (1 + Math.floor(rnd() * 3)), h = 2.9 + (rnd() < .3 ? 2.6 : 0); nq.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, { px: m, nx: m, pz: m, nz: m }); hip(nq, rnd() < .6 ? 'nr' : 'ng', x - w / 2 - .5, z - d / 2 - .5, x + w / 2 + .5, z + d / 2 + .5, h, .45, 'fas'); for (let fy = 0; fy < h - 2; fy += 2.7) for (let u = -w / 2 + 1.2; u < w / 2 - .8; u += 2.4) { const lit = rnd() < .28 ? 'wl' : 'wd', zz = z + face * (d / 2 + .02); nq.box(x + u - .65, fy + .95, zz - .03, x + u + .65, fy + 2.1, zz + .03, lit); nq.box(x + u - .72, fy + .88, zz - .02, x + u + .72, fy + 2.17, zz + .02, 'line'); } nq.box(x - .5, 0, z + face * (d / 2) - .05, x + .5, 2.1, z + face * (d / 2) + .05, 'dr'); };
@@ -116,6 +116,7 @@ export async function buildWorld(L, g, Q) {
   G.add(mesh(new T.BoxGeometry(.5, .5, .02), new T.MeshStandardMaterial({ map: textTex([[String(1000 + L.id * 137), 150]], { w: 256, h: 256, bg: '#14407a', fg: '#fff' }), roughness: .4 }), Math.max(X0 + .5, fd.x - 1.1), 1.75, Z1 + .125, false)); G.children.at(-1).scale.setScalar(.6);
   { const z = .3, t = .135, P = { px: 'zoc', nx: 'zoc', pz: 'zoc', nz: 'zoc', py: 'zoc' }; mats.zoc = pbr('stone', { color: '#8d8478' }); const cutz = LO.filter(o => o.o === 'h' && Math.abs(o.z - Z1) < .1 && (o.t === 'door' || o.t === 'sliding')).map(o => [o.x - o.w / 2, o.x + o.w / 2]).sort((a, b) => a[0] - b[0]); let u = X0 - t; for (const [a, b] of [...cutz, [X1 + t, 0]]) { q.box(u, 0, Z1, a, z, Z1 + t, P); u = b; } const cb = LO.filter(o => o.o === 'h' && Math.abs(o.z - Z0) < .1 && (o.t === 'door' || o.t === 'sliding')).map(o => [o.x - o.w / 2, o.x + o.w / 2]).sort((a, b) => a[0] - b[0]); u = X0 - t; for (const [a, b] of [...cb, [X1 + t, 0]]) { q.box(u, 0, Z0 - t, a, z, Z0, P); u = b; } q.box(X0 - t, 0, Z0, X0, z, Z1, P); q.box(X1, 0, Z0, X1 + t, z, Z1, P); }
   const porch = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffd49a', emissiveIntensity: 0 }); { const p = await prop('industrial_wall_lamp', fd.x + .95, 1.95, Z1 + .11, 0, .62); G.add(p); G.add(mesh(new T.SphereGeometry(.05, 10, 8), porch, fd.x + .95, 1.95, Z1 + .17, false)); }
+  frente(G, L.id, fd.x, Z1, X0, X1, wind, porch);
   q.b('int'); const house = q.mesh(mats); G.add(house); if (D) U.add(uq.mesh(mats));
   // ---- muebles
   const furn = [], add = async f => { const o = f.m === 'television_flat' ? flatTV() : KIT[f.m] ? kitchen(f.m, L.style) : await prop(f.m, 0, 0, 0, 0, 1); const w = new T.Group(); w.add(o); w.position.set(g.rx(f.x), (f.y || 0) + (f.up ? FH : 0) + (f.x > X0 && f.x < X1 && f.z > Z0 && f.z < Z1 || f.up ? .02 : .03), f.z); w.rotation.y = f.r || 0; o.scale.multiplyScalar(f.s || 1); G.add(w); w.userData.pa = !!f.up; return w; };
@@ -123,7 +124,10 @@ export async function buildWorld(L, g, Q) {
   prop('metal_trash_can', lw / 2 - .8, 0, zF + .9, .5).then(p => G.add(p)); prop('utility_box_01', -lw / 2 - 5.5, 0, zF + .4, 0).then(p => G.add(p));
   // luces interiores con sombra propia
   const inner = []; for (const i of L.lit.slice(0, Q.inner)) { const r = L.rooms[i], l = new T.PointLight('#ffb870', 0, 13, 1.7); l.position.set(g.rx(r.x + r.w / 2), 2.25 + (r.up ? FH : 0), r.z + r.d / 2); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -.004; l.shadow.normalBias = .04; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; G.add(l); const bulb = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffcf96', emissiveIntensity: 4 }); const b = mesh(new T.SphereGeometry(.14, 16, 12), bulb, l.position.x, l.position.y + .25, l.position.z, false); G.add(b); if (!D) roof.add(mesh(new T.CylinderGeometry(.006, .006, .3, 5), mats.cut, l.position.x, 2.72, l.position.z, false)); inner.push({ l, bulb, b, r, up: !!r.up }); }
-  return { U: D ? U : null, upF: D ? fv.filter(o => o.userData.pa) : [], RB: { X0: A0, X1: A1, Z0: B0, Z1: B1, y: D ? FH : 0 }, G, roof, ops, porch, lootV, lamps, inner, meter, porton, gate, hasGate: !!gateH, gap, mats, wind, bounds: { X0, X1, Z0, Z1, lw, ld, zF, fd, gx, H }, fence: F, barsOf, FH: CH, plant, bush, dispose() { G.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry?.dispose?.(); if (o.isLight) o.dispose?.(); }); } };
+  return { U: D ? U : null, upF: D ? fv.filter(o => o.userData.pa) : [], RB: { X0: A0, X1: A1, Z0: B0, Z1: B1, y: D ? FH : 0 }, G, roof, ops, porch, lootV, lamps, inner, meter, porton, gate, hasGate: !!gateH, gap, mats, wind, bounds: { X0, X1, Z0, Z1, lw, ld, zF, fd, gx, H }, fence: F, barsOf, FH: CH, plant, bush, dispose() { G.traverse(o => { if (!o.userData.keep) o.geometry?.dispose?.();
+    if (o.isLight || o.isInstancedMesh) o.dispose?.();
+    if (o.material?.map?.isCanvasTexture) o.material.map.dispose();
+    o.material?.dispose?.(); }); } };
 }
 const KM = {};
 // muebles de cocina modelados a mano: 60 cm de ancho, frente hacia +z
@@ -143,3 +147,73 @@ export function kitchen(k) {
   return g;
 }
 export function flatTV() { const g = new T.Group(); g.add(mesh(new T.BoxGeometry(1.35, .78, .035), std('#08090b', .25, .3), 0, .5, 0)); const sc = new T.MeshStandardMaterial({ color: '#05070a', roughness: .08, metalness: .2, emissive: '#3a66a8', emissiveIntensity: 0, envMapIntensity: .3 }); const s = mesh(new T.PlaneGeometry(1.31, .74), sc, 0, .5, .019, false); g.add(s); for (const x of [-.4, .4]) g.add(mesh(new T.BoxGeometry(.05, .12, .24), std('#111', .4), x, .06, 0)); return g; }
+
+// El frente se distingue desde arriba y desde el timbre. Una semilla aparte
+// conserva la disposición del barrio cuando cambia el cantero.
+function frente(G, id, x, z, left, right, wind, porch) {
+  const random = mulberry(913 * id);
+  const flower = ['#fd6779', '#ffe273', '#bd91ff', '#ff9965'][(id - 1) % 4];
+  const garden = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshLambertMaterial(), 3 * Math.ceil((right - left) / .38));
+  const transform = new T.Object3D(), tint = new T.Color();
+  let count = 0;
+  function cluster(px, py, pz, size, color) {
+    transform.position.set(px, py, pz);
+    transform.rotation.set(random(), random(), random());
+    transform.scale.set(size, size * .84, size);
+    transform.updateMatrix();
+    garden.setMatrixAt(count, transform.matrix);
+    garden.setColorAt(count++, tint.set(color));
+  }
+  for (let a = left + .35; a < right - .2; a += .38) {
+    if (Math.abs(x - a) < 1.3) continue;
+    const h = .23 + random() * .15;
+    cluster(a, .17, z + 1.25, h, random() < .5 ? '#51834f' : '#3c7653');
+    for (let i = 0; i < 2; i++) cluster(a + random() * .25 - .12, h + .06, z + 1.39, .075, random() < .72 ? flower : '#fff3cd');
+  }
+  garden.count = count;
+  garden.receiveShadow = true;
+  G.add(garden);
+
+  // Guirnalda colgante con luz vinculada a la alimentación de la casa.
+  const bulbs = new T.InstancedMesh(new T.SphereGeometry(.046, 6, 5), porch, Math.ceil(Math.abs(left - x) / .46) + Math.ceil(Math.abs(right - x) / .46) + 2);
+  const wires = [];
+  let n = 0;
+  for (const end of [left, right]) {
+    const curve = new T.QuadraticBezierCurve3(
+      new T.Vector3(x, 2.58, z + .31),
+      new T.Vector3((end + x) / 2, 2.05, z + .39),
+      new T.Vector3(end, 2.58, z + .31));
+    const pts = curve.getPoints(Math.ceil(Math.abs(end - x) / .46) || 1);
+    for (let i = 1; i < pts.length; i++) {
+      wires.push(pts[i-1], pts[i]);
+      bulbs.setMatrixAt(n++, new T.Matrix4().makeTranslation(pts[i].x, pts[i].y - .036, pts[i].z));
+    }
+  }
+  bulbs.count = n;
+  G.add(bulbs, new T.LineSegments(new T.BufferGeometry().setFromPoints(wires), new T.LineBasicMaterial({ color: '#253135' })));
+
+  if (id > 4) return;
+  // Banderín celeste y blanco. El borde junto al mástil permanece fijo.
+  const pole = mesh(new T.CylinderGeometry(.024, .035, 3.95, 9), std('#a1b3b8'), left + .4, 1.98, z + 1.26);
+  const map = textTex([], { w: 256, h: 160, bg: '#41a4ec', draw(ctx) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 53, 256, 54);
+    ctx.fillStyle = '#f39b0a';
+    ctx.beginPath(); ctx.arc(128, 80, 16, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      ctx.save(); ctx.translate(128, 80); ctx.rotate(a); ctx.fillRect(14,-1,9,2); ctx.restore();
+    }
+  }});
+  const cloth = new T.MeshLambertMaterial({ map, side: T.DoubleSide });
+  cloth.onBeforeCompile = shader => {
+    shader.uniforms.breeze = wind;
+    shader.vertexShader = 'uniform float breeze;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float wave = breeze * 3.1 - uv.x * 8.0;
+      transformed.z += uv.x * (0.22 + sin(wave) * .19);
+      transformed.y += uv.x * (cos(wave) * .05 - .12);`);
+  };
+  const flag = mesh(new T.PlaneGeometry(1.47,.89,18,4), cloth, left + 1.135, 3.46, z + 1.26, false);
+  G.add(pole, flag);
+}
