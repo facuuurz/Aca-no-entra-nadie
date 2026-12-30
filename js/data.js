@@ -1,4 +1,7 @@
 // Datos del juego: equipos, ladrones y casas. Todo el balance se toca acá.
+export const PROTOCOLS = Object.freeze({
+  manual: 'Manual', luces: 'Luces', voz: 'Altavoz', sirena: 'Sirenas'
+});
 export const CATS = [
   { id: 'ver', n: 'Cámaras' }, { id: 'sentir', n: 'Sensores' }, { id: 'espantar', n: 'Alarmas' },
   { id: 'trabar', n: 'Trabas' }, { id: 'perim', n: 'Perímetro' }, { id: 'vivos', n: 'Guardianes' }, { id: 'energia', n: 'Energía y red' },
@@ -66,7 +69,7 @@ export const DEV = {
   aspiradora: { cat: 'vivos', n: 'Aspiradora patrulla', p: 180, w: 0, batt: 1, net: 'wifi', mount: 'ground', where: 'in', u: 5, range: 1.2, up: [['Modo turbo', 120, 'Más rápida'], ['Con cámara', 240, 'Además los filma']] },
   garita: { cat: 'vivos', n: 'Garita con vigilador', p: 560, w: 5, batt: 1, mount: 'ground', where: 'out', u: 5, max: 2, range: 11, up: [['Más café', 220, 'Corre más rápido'], ['Rubén y handy', 420, 'Llama a la policía él mismo']] },
   // ---- ENERGÍA Y RED
-  ups: { cat: 'energia', n: 'UPS', p: 120, w: 0, batt: 1, mount: 'system', u: 2, max: 3, wh: 60, up: [['Más baterías', 120, '120 Wh'], ['Litio', 280, '240 Wh']] },
+  ups: { cat: 'energia', n: 'UPS', p: 120, w: 0, batt: 1, mount: 'system', u: 2, max: 3, wh: 120, up: [['Más baterías', 120, '220 Wh'], ['Litio', 280, '400 Wh']] },
   gabinete: { cat: 'energia', n: 'Gabinete del medidor', p: 90, w: 0, batt: 1, mount: 'system', u: 3, max: 1, up: [['Con candado', 60, '+10 s'], ['Con descarga', 150, 'Le da una patada']] },
   poe: { cat: 'energia', n: 'Switch y cableado', p: 120, w: 6, mount: 'system', u: 3, max: 1, up: [['Gestionable', 80, 'Consume menos'], ['Fibra', 200, 'Cámaras ven 15% más lejos']] },
   nvr: { cat: 'energia', n: 'Grabador NVR', p: 170, w: 12, mount: 'system', u: 3, max: 1, up: [['Disco en la nube', 90, 'Pruebas más rápidas'], ['Búsqueda con IA', 220, 'Paga el doble']] },
@@ -161,7 +164,7 @@ export const THIEF = {
     say: ['Sin señal, ¿no?', 'Lo armé yo solo', 'Ma, estoy trabajando'], ex: 'Era una auditoría de seguridad gratuita.' },
   grafo: { tier: 2, n: 'La Grafo', m: 'Female_Adult_14', sp: 1.6, br: 1.1, sk: 1, cap: 1, perk: ['aerosol'], bio: 'Artista urbana. Toda cámara que ve, la pinta.', walk: 'walk_neutral',
     say: ['Tu cámara necesitaba color', 'Arte efímero', 'Fssss'], ex: 'Es una intervención artística, no lo entendés.' },
-  sombra: { tier: 3, n: 'La Sombra Elegante', m: 'Business_Male_01', sp: 1.6, br: 1.5, sk: 1.35, cap: 2, perk: ['silencioso', 'experto'], bio: 'Solo roba arte. Critica tu decoración mientras tanto.', walk: 'walk_cool',
+  sombra: { tier: 3, n: 'La Sombra Elegante', m: 'Business_Male_01', sp: 1.6, br: 1.5, sk: 1.35, cap: 2, perk: ['silencioso', 'experto'], bio: 'Prefiere objetos de valor. Critica tu decoración mientras tanto.', walk: 'walk_cool',
     say: ['Qué cortinas, por Dios', 'Amateur', 'El sillón no combina'], ex: 'Lo robé para salvarlo de esa pared.' },
   pocho: { tier: 1, n: 'Pocho Batata', m: 'Male_Adult_09', tint: '#c47a3a', sp: 1.45, br: .8, sk: .95, cap: 1, perk: [], bio: 'Trajo la escalera, se olvidó la bolsa.', walk: 'walk_slow',
     say: ['¿Esta era la casa?', 'Ya vengo, me olvidé algo', 'Yo empujo, ¿no?'], ex: 'La puerta decía tire. Ahí me di cuenta.' },
@@ -282,12 +285,12 @@ for (const L of LEVELS) for (const s of L.furn.filter(f => f.m === 'electric_sto
 }
 
 export const TIPS = [
-  ['De 422 ladrones presos encuestados en EE. UU., cerca del 83% se fijaba antes si había alarma.', 'UNC Charlotte'],
-  ['Traba en ventanas, luz interior con timer, doble cerradura y luz exterior juntas protegen 49 veces más que no tener nada.', 'Nottingham Trent University'],
-  ['Mejorar el alumbrado público se asoció a 21% menos delito en promedio, según 13 estudios.', 'College of Policing'],
-  ['Una cárcel de Santa Catarina, Brasil, reemplazó a los perros por gansos. El jefe se llama Piu-Piu.', 'CTV News'],
-  ['La primera alarma hogareña con cámaras la ideó en 1966 Marie Van Brittan Brown, una enfermera.', 'Lemelson-MIT'],
-  ['Entre 94% y 98% de los avisos de alarma en EE. UU. son falsos. Por eso conviene confirmar con dos sensores.', 'POP Center'],
-  ['Argentina, 2016: 62,4% de los hogares tenía rejas y 37,1% perro guardián. Alarma, solo 14%.', 'INDEC'],
-  ['Las cámaras funcionan mejor cuando alguien las mira y se combinan con otras medidas.', 'Piza y otros, 2019'],
+  ['Con un sensor magnético y el protocolo Luces, la primera abertura que se abra enciende la casa.', 'Guardia barrial'],
+  ['Un reflector ayuda a que la cámara reúna pruebas más rápido. Apuntalos al mismo lugar.', 'Comisaría'],
+  ['Los gansos trabajan sin enchufe y no aceptan bifes. El perro está negociando.', 'Club de barrio'],
+  ['La tormenta puede disparar el detector exterior. Guardá la sirena para cuando veas movimiento.', 'Pronóstico'],
+  ['Los vivos cambian de camino cuando ven vigilancia. Un enano espía pasa inadvertido.', 'Vecina de enfrente'],
+  ['Si se corta internet, el respaldo 4G necesita energía. Revisá la autonomía de la UPS.', 'La cooperativa'],
+  ['La banda se acostumbra a una misma defensa. Combiná varios sustos o mejorá el equipo.', 'Guardia barrial'],
+  ['Juntá pruebas antes de que llegue el patrullero. Los arrestos con pruebas pagan más.', 'Comisaría'],
 ];
