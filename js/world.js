@@ -36,7 +36,7 @@ export async function buildWorld(L, g, Q) {
   // dos pisos: el de arriba se arma en coordenadas de la grilla dentro de U, que lo trae a su lugar
   const D = g.off, U = new T.Group(), uq = new Quads(), LR = L.rooms.filter(r => !r.up), LO = L.ops.filter(o => !o.up && o.t !== 'pipe' && o.t !== 'stair'), ST = L.ops.filter(o => o.t === 'stair'); U.position.set(-D, FH, 0); if (D) G.add(U);
   const X0 = Math.min(...LR.map(r => r.x)), X1 = Math.max(...LR.map(r => r.x + r.w)), Z0 = Math.min(...LR.map(r => r.z)), Z1 = Math.max(...LR.map(r => r.z + r.d)); const UR = D ? L.up.rooms : LR, A0 = Math.min(...UR.map(r => r.x)), A1 = Math.max(...UR.map(r => r.x + r.w)), B0 = Math.min(...UR.map(r => r.z)), B1 = Math.max(...UR.map(r => r.z + r.d));
-  const mats = { ext: pbr(st.wall, { color: st.tint }), int: pbr('stucco', { color: '#f0e6d4' }), bano: pbr('tiles', { color: '#e4f1f3', roughness: .35 }), base: std('#f4f0e8', .5), cut: std('#1a1c20', .9), rev: pbr('plaster', { color: '#ddd3c2' }), trim: std(st.trim, .5), clad: pbr('clad', { color: '#c79f78' }), path: pbr('path'), walk: pbr('sidewalk'), grass: pbr('grass', { color: '#9fb07a' }), grass2: pbr('grass', { color: '#7f9560' }), road: pbr('asphalt', { color: '#8a8c90' }), curb: pbr('conc', { color: '#b8b8b4' }), roof: st.roof === 'teja' ? pbr('roof') : st.roof === 'grey' ? pbr('roofg') : pbr('conc', { color: '#8d9094' }), ceil: std('#e9e4da', .95), fas: std(st.trim, .6), line: std('#c9c9c0', .8), brick: pbr('brick'), conc: pbr('conc', { color: '#c9c9c6' }), stone: pbr('stone'), white: pbr('stucco', { color: '#e6dfd0' }), step: pbr('wood', { color: '#b98a60', roughness: .6 }), terr: pbr('tiles', { color: '#c9b8a2' }), iron: std('#1a1c20', .45, .7) };
+  const mats = { ext: pbr(st.wall, { color: st.tint }), int: pbr('stucco', { color: '#f0e6d4' }), bano: azulejo(), base: std('#f4f0e8', .5), cut: std('#1a1c20', .9), rev: pbr('plaster', { color: '#ddd3c2' }), trim: std(st.trim, .5), clad: pbr('clad', { color: '#c79f78' }), path: pbr('path'), walk: pbr('sidewalk'), grass: pbr('grass', { color: '#9fb07a' }), grass2: pbr('grass', { color: '#7f9560' }), road: pbr('asphalt', { color: '#8a8c90' }), curb: pbr('conc', { color: '#b8b8b4' }), roof: st.roof === 'teja' ? pbr('roof') : st.roof === 'grey' ? pbr('roofg') : pbr('conc', { color: '#8d9094' }), ceil: std('#e9e4da', .95), fas: std(st.trim, .6), line: std('#c9c9c0', .8), brick: pbr('brick'), conc: pbr('conc', { color: '#c9c9c6' }), stone: pbr('stone'), white: pbr('stucco', { color: '#e6dfd0' }), step: pbr('wood', { color: '#b98a60', roughness: .6 }), terr: pbr('tiles', { color: '#c9b8a2' }), iron: std('#1a1c20', .45, .7) };
   for (const r of L.rooms) mats['f_' + r.f] ||= pbr(r.f, r.f === 'marble' ? { roughness: .42, color: '#efe9dd' } : r.f === 'wood' || r.f === 'herring' ? { roughness: .7 } : {});
   const q0 = new Quads(), q = q0, rq = new Quads();
   // ---- paredes
@@ -129,6 +129,11 @@ export async function buildWorld(L, g, Q) {
     if (o.isLight || o.isInstancedMesh) o.dispose?.();
     if (o.material?.map?.isCanvasTexture) o.material.map.dispose();
     o.material?.dispose?.(); }); } };
+}
+// Azulejo blanco de 15 cm con una guarda celeste a la altura de la mano. Las UV vienen en metros.
+function azulejo() {
+  const n = 8, k = 64, t = textTex([], { w: n * k, h: n * k, bg: '#b9c3c6', draw(g) { const r = mulberry(5); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 236 + Math.floor(r() * 14); g.fillStyle = y === 1 ? (x % 2 ? '#8fc3d6' : '#6fb0c8') : `rgb(${v - 4},${v},${v + 1})`; g.fillRect(x * k + 2, y * k + 2, k - 4, k - 4); } } });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / (n * .15), 1 / (n * .15)); return new T.MeshStandardMaterial({ map: t, roughness: .22 });
 }
 // Puerta de paso, siempre abierta contra la pared: marco completo y hoja. `hoja` dice hacia qué lado abre.
 function puertaInterior(G, o, mats) {
