@@ -1,5 +1,5 @@
 // Cámara, luces, cielo y posprocesado
-import { T, hdr } from './kit.js';
+import { T, hdr, calidad } from './kit.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -14,7 +14,7 @@ export const QUAL = { alta: { dpr: 1.5, ao: 1, grass: 34000, inner: 3, shadow: 2
 
 export class Stage {
   constructor(canvas, ql) {
-    this.Q = { ...QUAL[ql] }; this.ql = ql; const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = 1.25; r.info.autoReset = true;
+    this.Q = { ...QUAL[ql] }; if (ql === 'baja') calidad.lado = 512; this.ql = ql; const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = 1.25; r.info.autoReset = true;
     const s = this.scene = new T.Scene(); this.sombras = new Sombras(r, s); s.fog = new T.FogExp2('#b98d78', .006); this.cam = new T.PerspectiveCamera(42, 1, .12, 260); this.cam.position.set(14, 10, 20); this.cctvCam = new T.PerspectiveCamera(70, 16 / 9, .08, 120); this.active = this.cam;
     const c = this.ctl = new OrbitControls(this.cam, canvas); c.enableDamping = true; c.dampingFactor = .08; c.maxPolarAngle = 1.45; c.minDistance = 4; c.maxDistance = 46; c.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.PAN }; c.screenSpacePanning = false; c.zoomToCursor = true;
     const d = this.sun = new T.DirectionalLight('#fff', 3); d.castShadow = true; d.shadow.mapSize.set(this.Q.shadow, this.Q.shadow); const sc = d.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 90; d.shadow.bias = -.0004; d.shadow.normalBias = .035; s.add(d, d.target);

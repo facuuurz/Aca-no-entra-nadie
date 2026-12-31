@@ -3,7 +3,7 @@ import { T, manager } from './kit.js';
 import { Stage, QUAL } from './stage.js';
 import { buildWorld } from './world.js';
 import { View } from './view.js';
-import { Person, loadAnims } from './actors.js';
+import { Person } from './actors.js';
 import { DEV, THIEF, TIER, PERK, EVENT, LEVELS, TIPS } from './data.js';
 import { Sim, Grid } from './sim.js';
 import { mudanza, mejorar } from './mejoras.js';
@@ -24,15 +24,17 @@ import { results, repTick, instalarResultados } from './resultados.js';
 import { menu, menuOff, silenciar, atraparMenu, instalarMenu } from './menu.js';
 import { pintarCampania, pintarDiaria, turnoDe } from './titulo.js';
 import { tutorial } from './guia.js';
+import { elegirCalidad, leerEquipo, ajustePara } from './calidad.js';
 
 G.ql = Object.hasOwn(QUAL, store.get(KEY + 'q') || '') ? store.get(KEY + 'q') : mobile ? 'baja' : 'media';
+const eligio = Object.hasOwn(QUAL, store.get(KEY + 'q') || ''); if (!eligio) G.ql = elegirCalidad(G.equipo = leerEquipo());
 
 // ---------- carga
 manager.onProgress = (u, a, b) => { $('lb').style.width = Math.max(3, a / Math.max(b, 60) * 100) + '%'; };
 const dato = () => { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('lt').textContent = t[0]; };
 async function cargando(fn) { dato(); G.ph = 'load'; $('load').hidden = false; $('load').style.opacity = 1; await fn(); $('load').style.opacity = 0; setTimeout(() => { $('load').hidden = true; }, 450); }
 async function boot() {
-  G.S = new Stage($('c'), G.ql); await Promise.all([G.S.loadEnv(), loadAnims(), document.fonts?.load('900 20px "Barlow Condensed"').catch(() => {})]); await openLevel(G.save.lv); title(); $('load').style.opacity = 0; setTimeout(() => { $('load').hidden = true; }, 500); addEventListener('resize', () => { G.S.resize(); G.mn1 = 1; }); requestAnimationFrame(loop);
+  G.S = new Stage($('c'), G.ql); await Promise.all([G.S.loadEnv(), document.fonts?.load('900 20px "Barlow Condensed"').catch(() => {})]); await openLevel(G.save.lv); title(); $('load').style.opacity = 0; setTimeout(() => { $('load').hidden = true; }, 500); addEventListener('resize', () => { G.S.resize(); G.mn1 = 1; }); requestAnimationFrame(loop);
 }
 export async function openLevel(n) {
   const S = G.S; if (G.V) G.V.dispose(); if (G.W) { S.scene.remove(G.W.G); G.W.dispose(); } const L = G.L = typeof n === 'object' ? n : LEVELS.find(l => l.id === n), grid = G.grid = new Grid(L); G.W = await buildWorld(L, grid, S.Q); S.scene.add(G.W.G); const V = G.V = new View(S, G.W, L, grid); G.sim = null; G.frames = []; V.roofWant = true; S.setNight(0); S.storm = S.haze = 0;
@@ -106,10 +108,10 @@ addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { last = fpsN = fpsT = 0; G.shift = 0; if (document.hidden && (G.ph === 'night' || G.ph === 'trans')) menu(); });
 
 // ---------- bucle
-let last = 0, tt = 0, fpsN = 0, fpsT = 0, slowN = 0;
+let last = 0, tt = 0, fpsN = 0, fpsT = 0;
 function loop(ms) {
   requestAnimationFrame(loop); if (G.stop) return; const S = G.S, wall = last ? Math.max(0, (ms - last) / 1000) : .016, dt = Math.min(.1, wall); last = ms; if (G.mnu && G.ph !== 'title') { if (G.mn1) { G.mn1 = 0; tick(1e-4); } fpsN = fpsT = 0; return; } tick(dt); fpsN++; fpsT += wall;
-  if (fpsT > 2) { const f = fpsN / fpsT; G.fps = f; fpsN = fpsT = 0; if (f < 26 && document.visibilityState === 'visible' && G.ph !== 'load') { if (++slowN >= 2) { slowN = 0; if (S.Q.dpr > .7) { S.Q.dpr = Math.max(.65, S.Q.dpr * .8); S.resize(); } else if (S.ao && S.ao.enabled) S.ao.enabled = false; } } else slowN = 0; }
+  if (fpsT > 2) { G.fps = fpsN / fpsT; fpsN = fpsT = 0; if (G.ajuste === undefined) G.ajuste = ajustePara(S, eligio); if (document.visibilityState === 'visible' && G.ph !== 'load') G.ajuste?.ventana(G.fps); }
 }
 export function tick(dt) {
   const { S, V, L } = G; tt += dt; volando(dt);

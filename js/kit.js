@@ -11,11 +11,26 @@ export const manager = new T.LoadingManager();
 const gl = new GLTFLoader(manager), tl = new T.TextureLoader(manager), cache = new Map();
 // si el visor bloquea WebAssembly, usa el decodificador en JavaScript puro
 const dec = MeshoptDecoder.ready.then(() => MeshoptDecoder).catch(() => import('../vendor/meshopt_js.js').then(m => m.MeshoptDecoder)).then(d => gl.setMeshoptDecoder(d));
-export const glb = p => { if (!cache.has(p)) cache.set(p, dec.then(() => gl.loadAsync('assets/' + p + '.glb')).then(leerNiveles).catch(e => { console.warn('Falta', p, e); return { scene: new T.Group(), animations: [] }; })); return cache.get(p); };
+// En calidad baja ninguna textura pasa de 512: menos bajada en pisos y paredes, y un cuarto de memoria de video en el resto.
+export const calidad = { lado: 4096 };
+const vestir = async g => { const t = {}; (await glb('m/tree')).scene.traverse(o => { if (o.isMesh) t[o.material.name] = o.material; }); g.scene.traverse(o => { if (o.isMesh && t[o.material.name]) o.material = t[o.material.name]; }); return g; };
+const MAPAS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'];
+const aliviar = g => {
+  const ya = new Map(); g.scene.traverse(o => {
+    if (o.isMesh) for (const k of MAPAS) {
+      const t = o.material[k], i = t?.image; if (!i) continue; if (ya.has(t.source)) { t.source = ya.get(t.source); continue; } const l = Math.max(i.width, i.height); if (l <= calidad.lado) continue;
+      const c = document.createElement('canvas'), e = calidad.lado / l; c.width = i.width * e; c.height = i.height * e; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); const f = new T.Source(c); ya.set(t.source, f); ya.set(f, f); t.source = f;
+    }
+  });
+  for (const [v, f] of ya) if (v !== f) v.data.close?.(); return g;
+};
+export const glb = p => { if (!cache.has(p)) cache.set(p, dec.then(() => gl.loadAsync('assets/' + p + '.glb')).then(leerNiveles).then(g => p === 'm/bush' ? vestir(g) : g).then(aliviar).catch(e => { console.warn('Falta', p, e); return { scene: new T.Group(), animations: [] }; })); return cache.get(p); };
 export const hdr = p => new HDRLoader(manager).loadAsync('assets/t/' + p + '.hdr').then(t => { t.mapping = T.EquirectangularReflectionMapping; return t; });
 const SC = { grass: 3.2, grass2: 3, asphalt: 4, sidewalk: 2, path: 2, stucco: 2.6, plaster: 3, brick: 1.7, conc: 3.2, roof: 2.2, roofg: 2.4, wood: 2.4, herring: 1.8, terrazzo: 2.2, tiles: 1.6, marble: 3, gravel: 2, door: 1.1, clad: 2.2, stone: 2, metal: 2 };
+// Las que tienen versión de 512 (tools/encoger.mjs). El resto ya mide 512 o menos.
+const MAS512 = new Set('asphalt_c asphalt_n brick_c brick_n clad_c clad_n conc_c conc_n door_c door_n grass_c grass_n gravel_c gravel_n herring_c herring_n marble_c marble_n path_c path_n plaster_c plaster_n roof_c roof_n roofg_c roofg_n sidewalk_c sidewalk_n stone_c stone_n stucco_c stucco_n terrazzo_c terrazzo_n tiles_c tiles_n wood_c wood_n'.split(' '));
 const texs = new Map();
-export function tex(k, s) { const n = k + s; if (!texs.has(n)) { const t = tl.load('assets/t/' + n + '.webp'); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; const r = 1 / (SC[k] || 2); t.repeat.set(r, r); if (s === '_c') t.colorSpace = T.SRGBColorSpace; texs.set(n, t); } return texs.get(n); }
+export function tex(k, s) { const n = k + s; if (!texs.has(n)) { const t = tl.load('assets/t/' + (calidad.lado <= 512 && MAS512.has(n) ? '512/' : '') + n + '.webp'); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; const r = 1 / (SC[k] || 2); t.repeat.set(r, r); if (s === '_c') t.colorSpace = T.SRGBColorSpace; texs.set(n, t); } return texs.get(n); }
 export function pbr(k, o = {}) { const m = new T.MeshStandardMaterial({ map: tex(k, '_c'), normalMap: tex(k, '_n'), roughnessMap: tex(k, '_a'), roughness: 1, metalness: 0, ...o }); return m; }
 export const std = (c, r = .7, m = 0, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 

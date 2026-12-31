@@ -50,6 +50,10 @@ CUADROS = """n => { const R = G.S.r, I = R.info, gl = R.getContext(), px = new U
   I.autoReset = true; const m = k => r.map(x => x[k]).sort((a, b) => a - b)[r.length >> 1]; return { llamadas: r.at(-1)[0], triangulos: r.at(-1)[1], cpu_ms: +m(2).toFixed(1), cuadro_ms: +m(3).toFixed(0), geometrias: I.memory.geometries, texturas: I.memory.textures, programas: I.programs.length }; }"""
 
 
+# Memoria de video estimada: ancho x alto x 4 bytes, más un tercio si lleva mipmaps. No cuenta sombras ni posproceso.
+TEXTURAS = """() => { const v = new Set(); let b = 0; const mira = s => s.traverse(o => { for (const m of [o.material].flat()) for (const k in m || {}) { const t = m[k]; if (!t?.isTexture || !t.image || v.has(t.source)) continue; v.add(t.source); b += (t.image.width || 0) * (t.image.height || 0) * 4 * (t.generateMipmaps ? 1.333 : 1); } }); mira(G.S.scene); return +(b / 1048576).toFixed(0); }"""
+
+
 def servidor(raiz):
     s = ThreadingHTTPServer(('127.0.0.1', 0), partial(Manejador, directory=str(raiz)))
     Thread(target=s.serve_forever, daemon=True).start()
@@ -112,6 +116,7 @@ def main():
                 r = pg.evaluate(CUADROS, 5)
                 if a.modo == 'noche':
                     r['en_escena'] = pg.evaluate('G.V.people.filter(p => p?.g.visible).length')
+                r['texturas_mb'] = pg.evaluate(TEXTURAS)
                 if a.desglose:
                     d = pg.evaluate(CONTAR)
                     for k, (c, t) in sorted(d.items(), key=lambda x: -x[1][1]):
