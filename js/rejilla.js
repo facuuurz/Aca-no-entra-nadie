@@ -75,7 +75,7 @@ export class Grid {
   recta(x0, z0, x1, z1, r = .22) {
     const D = Math.hypot(x1 - x0, z1 - z0); if (D < .05) return true; const ux = (x1 - x0) / D, uz = (z1 - z0) / D, n = Math.ceil(D / .12);
     for (const o of [0, -r, r]) { let c = this.cell(x0 - uz * o, z0 + ux * o); for (let i = 1; i <= n; i++) {
-      const k = this.cell(x0 + (x1 - x0) * i / n - uz * o, z0 + (z1 - z0) * i / n + ux * o); if (k < 0 || c < 0) return false; if (!o && this.block[k]) return false; if (k === c) continue;
+      const k = this.cell(x0 + (x1 - x0) * i / n - uz * o, z0 + (z1 - z0) * i / n + ux * o); if (k < 0 || c < 0) return false; if (!o) for (const h of this.cerca.get(k) || []) if (!h.off && !h.solo && empuje(h, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, r)) return false; if (k === c) continue;
       const dx = k % this.nx - c % this.nx, dz = ((k / this.nx) | 0) - ((c / this.nx) | 0); let m = c; if (dx) { if (this.tapa(this.edge(m, dx > 0 ? 0 : 1))) return false; m += dx; } if (dz && this.tapa(this.edge(m, dz > 0 ? 2 : 3))) return false; c = k;
     } } return true;
   }
