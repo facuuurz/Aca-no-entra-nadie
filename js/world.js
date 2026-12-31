@@ -120,8 +120,8 @@ export async function buildWorld(L, g, Q) {
   frente(G, L.id, fd.x, Z1, X0, X1, wind);
   q.b('int'); const house = q.mesh(mats); G.add(house); if (D) U.add(uq.mesh(mats));
   // ---- muebles
-  const furn = [], add = async f => { const o = f.m === 'television_flat' ? flatTV() : OBJ[f.m] ? objeto(f.m) : KIT[f.m] ? kitchen(f.m, L.style) : await prop(f.m, 0, 0, 0, 0, 1); const w = new T.Group(); w.add(o); w.position.set(g.rx(f.x), (f.y || 0) + (f.up ? FH : 0) + (f.x > X0 && f.x < X1 && f.z > Z0 && f.z < Z1 || f.up ? .02 : .03), f.z); w.rotation.y = f.r || 0; o.scale.multiplyScalar(f.s || 1); G.add(w); w.userData.pa = !!f.up; return w; };
-  const lootV = await Promise.all(L.loot.map(add)); const fv = await Promise.all(L.furn.map(add)); for (const o of LO.filter(o => o.o === 'v' && o.ext !== false && o.t === 'window').slice(0, 1)) { const s = o.x < 0 ? -1 : 1; await prop('exterior_aircon_unit', o.x + s * .28, 1.1, o.z + 1.5, s * Math.PI / 2).then(p => { p.children[0].position.x = .49; G.add(p); }); }
+  const hechos = new Map(), add = async f => { const o = f.m === 'television_flat' ? flatTV() : OBJ[f.m] ? objeto(f.m, hechos) : KIT[f.m] ? kitchen(f.m, L.style) : await prop(f.m, 0, 0, 0, 0, 1); const w = new T.Group(); w.add(o); w.position.set(g.rx(f.x), (f.y || 0) + (f.up ? FH : 0) + (f.x > X0 && f.x < X1 && f.z > Z0 && f.z < Z1 || f.up ? .02 : .03), f.z); w.rotation.y = f.r || 0; o.scale.multiplyScalar(f.s || 1); G.add(w); w.userData.pa = !!f.up; return w; };
+  const lootV = await Promise.all(L.loot.map(add)); const fv = lotes(G, await Promise.all(L.furn.map(add))); for (const o of LO.filter(o => o.o === 'v' && o.ext !== false && o.t === 'window').slice(0, 1)) { const s = o.x < 0 ? -1 : 1; await prop('exterior_aircon_unit', o.x + s * .28, 1.1, o.z + 1.5, s * Math.PI / 2).then(p => { p.children[0].position.x = .49; G.add(p); }); }
   prop('metal_trash_can', lw / 2 - .8, 0, zF + .9, .5).then(p => G.add(p)); prop('utility_box_01', -lw / 2 - 5.5, 0, zF + .4, 0).then(p => G.add(p));
   // luces interiores con sombra propia
   const inner = []; for (const i of L.lit.slice(0, Q.inner)) { const r = L.rooms[i], l = new T.PointLight('#ffb870', 0, 13, 1.7); l.position.set(g.rx(r.x + r.w / 2), 2.25 + (r.up ? FH : 0), r.z + r.d / 2); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -.004; l.shadow.normalBias = .04; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; G.add(l); const bulb = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffcf96', emissiveIntensity: 4 }); const b = mesh(new T.SphereGeometry(.14, 16, 12), bulb, l.position.x, l.position.y + .25, l.position.z, false); G.add(b); if (!D) roof.add(mesh(new T.CylinderGeometry(.006, .006, .3, 5), mats.cut, l.position.x, 2.72, l.position.z, false)); inner.push({ l, bulb, b, r, up: !!r.up }); }
@@ -141,6 +141,16 @@ function puertaInterior(G, o, mats) {
   q.box(-w / 2, 0, -.075, -w / 2 + .05, y, .075, 'trim'); q.box(w / 2 - .05, 0, -.075, w / 2, y, .075, 'trim'); q.box(-w / 2, y - .05, -.075, w / 2, y, .075, 'trim'); G.add(q.mesh(mats));
   const h = new T.Group(), a = w - .12, p = mesh(new T.BoxGeometry(a, y - .08, .04), m, a / 2, (y - .08) / 2 + .015, 0), uv = p.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * a, uv.getY(i) * y);
   h.add(p); for (const s of [-1, 1]) h.add(mesh(new T.BoxGeometry(.11, .025, .03), std('#c9b06a', .3, .9), a - .1, 1.02, s * .04, false)); h.position.set(w / 2 - .05, 0, o.hoja * .08); h.rotation.y = o.hoja * -.18; G.add(h);
+}
+// Los muebles no se mueven: cada malla repetida se dibuja en un lote por piso, y las sueltas con igual material se unen.
+function lotes(G, L) {
+  G.updateMatrixWorld(true); const inv = G.matrixWorld.clone().invert(), out = [];
+  for (const pa of [false, true]) {
+    const by = new Map(), piso = new T.Group(); piso.userData.pa = pa;
+    for (const w of L) if (w.userData.pa === pa) { w.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible) return; const k = [o.geometry.uuid, o.material.uuid, o.castShadow].join(); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }); }
+    for (const l of by.values()) { if (l.length < 2) continue; const I = new T.InstancedMesh(l[0].geometry, l[0].material, l.length); l.forEach((o, i) => I.setMatrixAt(i, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld))); I.castShadow = l[0].castShadow; I.receiveShadow = l[0].receiveShadow; I.computeBoundingSphere(); l.forEach(o => o.removeFromParent()); piso.add(I); }
+    const solos = new T.Group(); for (const w of L) if (w.userData.pa === pa) { solos.add(w); } bake(solos); piso.add(solos); G.add(piso); out.push(piso);
+  } return out;
 }
 const KM = {};
 // muebles de cocina modelados a mano: 60 cm de ancho, frente hacia +z
