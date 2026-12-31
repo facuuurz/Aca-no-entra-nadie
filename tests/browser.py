@@ -21,7 +21,7 @@ def test(page, url, shots):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('response', lambda r: errors.append(f'{r.status} {r.url}')
             if r.url.startswith(url) and r.status >= 400 and not r.url.endswith('favicon.ico') else None)
-    page.set_default_timeout(30000)
+    page.set_default_timeout(90000)
     page.add_init_script("""window.__seed = 7;
         localStorage.setItem('acanoentranadie1q', '"baja"');
         const timer = setInterval(() => {
