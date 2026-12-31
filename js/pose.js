@@ -105,7 +105,7 @@ export class Cuerpo {
         // el hombro acompaña cuando el punto queda lejos
         pos(l.brazo, va); vd.copy(this.meta).sub(va); const D = vd.length(); if (D > .46) { pos(l.clav, vb); ve.copy(va).sub(vb).normalize(); vd.copy(this.meta).sub(vb).normalize(); qb.setFromUnitVectors(ve, vd); qb.slerp(Q0, 1 - clamp((D - .46) * 1.5, 0, .28) * w); const q = qd.copy(qb); giraMundo(l.clav, q); refresca(l.brazo); refresca(l.ante); refresca(l.mano); vc.set(0, 0, 0).addScaledVector(I, v[e]).addScaledVector(U, v[e + 1]).addScaledVector(F, v[e + 2]); }
         ik2(l.brazo, l.ante, l.mano, this.meta, vg.copy(vc), w); }
-      const g = v[i ? C.gR : C.gL]; if (g > .02) for (const d of l.dedos) if (d) d.quaternion.multiply(qa.setFromAxisAngle(EZ, -g * .95));
+      const g = v[i ? C.gR : C.gL]; if (g > .02) for (const d of l.dedos) if (d) d.quaternion.multiply(qa.setFromAxisAngle(EZ, g * .95));
     }
     // cuánto patina el pie apoyado, para medirlo
     if (o.mide) for (const l of lado) { pos(l.pie, va); if (l.con > .5 && l.mx != null) this.desliz += Math.hypot(va.x - l.mx, va.z - l.mz); if (l.con > .5) { l.mx = va.x; l.mz = va.z; } else l.mx = null; }

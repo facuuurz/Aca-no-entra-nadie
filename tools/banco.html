@@ -6,7 +6,7 @@ document.head.append(Object.assign(document.createElement('base'), { href: '../'
 // Banco de pruebas sin simulación: personas y animales en los estados del contrato, en tiras de cuadros.
 import { T } from '/js/kit.js';
 import { Person, Beast } from '/js/actors.js';
-const W = 960, H = 540, r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.shadowMap.enabled = false;
+const W = innerWidth, H = innerHeight, r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.shadowMap.enabled = false;
 const s = new T.Scene(); s.background = new T.Color('#8a9098'); s.add(new T.HemisphereLight('#fff', '#776', 1.6)); const d = new T.DirectionalLight('#fff', 2.2); d.position.set(3, 5, 4); s.add(d); const grid = new T.GridHelper(20, 40, '#223', '#667'); s.add(grid);
 const cam = new T.PerspectiveCamera(30, 1, .05, 60);
 const B = window.B = { T, s, cam, r, Person, Beast, ente: [],
