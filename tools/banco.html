@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Banco de animación</title><style>body{margin:0;background:#333}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script>// los recursos se piden relativos a la raíz del juego
+document.head.append(Object.assign(document.createElement('base'), { href: '../' }));</script>
+<script type="module">
+// Banco de pruebas sin simulación: personas y animales en los estados del contrato, en tiras de cuadros.
+import { T } from '/js/kit.js';
+import { Person, Beast } from '/js/actors.js';
+const W = 960, H = 540, r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.shadowMap.enabled = false;
+const s = new T.Scene(); s.background = new T.Color('#8a9098'); s.add(new T.HemisphereLight('#fff', '#776', 1.6)); const d = new T.DirectionalLight('#fff', 2.2); d.position.set(3, 5, 4); s.add(d); const grid = new T.GridHelper(20, 40, '#223', '#667'); s.add(grid);
+const cam = new T.PerspectiveCamera(30, 1, .05, 60);
+const B = window.B = { T, s, cam, r, Person, Beast, ente: [],
+  async persona(o) { const p = await new Person(o).init(); s.add(p.g); p.mide = 1; B.ente.push(p); return p; },
+  async bestia(k) { const p = await new Beast(k).init(); s.add(p.g); B.ente.push(p); return p; },
+  limpia() { for (const p of B.ente) s.remove(p.g); B.ente = []; for (const o of B.aux || []) s.remove(o); B.aux = []; },
+  caja(w, h, dd, x, y, z, c = '#7a5a40') { const m = new T.Mesh(new T.BoxGeometry(w, h, dd), new T.MeshStandardMaterial({ color: c })); m.position.set(x, y, z); s.add(m); (B.aux ||= []).push(m); return m; },
+  // paso(i, dt): mueve el mundo un cuadro. Se dibujan cols*rows fotos, una cada `cada` pasos.
+  tira({ paso, dt = 1 / 30, cada = 4, cols = 6, rows = 2, ojo = [2.6, 1.3, 2.2], mira = [0, .9, 0], sigue, pre = 0 }) {
+    r.autoClear = false; r.setScissorTest(false); r.setViewport(0, 0, W, H); r.clear(); r.setScissorTest(true); let i = 0; for (; i < pre; i++) paso(i, dt); const w = W / cols, h = H / rows;
+    for (let k = 0; k < cols * rows; k++) { for (let j = 0; j < cada; j++) paso(i++, dt); const g = sigue ? sigue.g.position : { x: 0, y: 0, z: 0 }; cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.set(g.x + ojo[0], ojo[1] + g.y * .8, g.z + ojo[2]); cam.lookAt(g.x + mira[0], mira[1] + g.y * .8, g.z + mira[2]); const x = k % cols * w, y = H - (Math.floor(k / cols) + 1) * h; r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.clear(); r.render(s, cam); }
+  } };
+B.listo = 1;
+</script></body></html>
