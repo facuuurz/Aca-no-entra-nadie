@@ -23,9 +23,9 @@ export async function makeDevice(t, lv = 1) {
     case 'simulador': { const m = bk(); add(cyl(.05, .06, .12, m, 0, .06, 0)); const l = new T.MeshStandardMaterial({ color: '#222', emissive: '#5aa0ff', emissiveIntensity: 4 }); l.name = 'tv'; add(mesh(new T.CylinderGeometry(.045, .045, .05, 24), l, 0, .14, 0, false)); break; }
     case 'cumbia': add(await prop('boombox', 0, 0, 0, 0, 1)); break;
     case 'holograma': { add(cyl(.22, .26, .07, bk(), 0, .035, 0), cyl(.16, .16, .012, std('#0a2030', .1, .4, { emissive: '#2fc8ff', emissiveIntensity: 2 }), 0, .075, 0)); break; }
-    case 'bloquecitos': { const cs = ['#d42a2a', '#2a62d4', '#f0c020', '#2a9a48', '#e8e8e8']; const R = .75 + .25 * (lv > 1); for (let i = 0; i < 46; i++) { const a = i * 2.39, r = Math.sqrt(i / 46) * R, m = std(cs[i % 5], .3); const b = new T.Group(); const w = i % 3 ? .064 : .032; b.add(box(w, .024, .032, m, 0, .012, 0, .002)); for (let k = 0; k < (i % 3 ? 4 : 2); k++) b.add(cyl(.0085, .0085, .007, m, (k % 2 - .5) * .016 + (i % 3 ? (k > 1 ? .016 : -.016) : 0), .027, (k % 2 - .5) * .016 * (k % 2 ? -1 : 1), 0, 8)); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.set(i % 7 === 0 ? 1.4 : 0, i * 1.7, 0); add(b); } break; }
+    case 'bloquecitos': add(...bloquecitos(lv)); break;
     case 'alfombra': { const R = .75 * (lv > 1 ? 1.25 : 1); const m = std('#7a2f2a', .95); add(box(R * 2, .016, R * 1.3, m, 0, .008, 0, .006), box(R * 1.8, .018, R * 1.1, std('#c7a878', .95), 0, .009, 0, .006), box(R * 1.5, .02, R * .85, m, 0, .01, 0, .006)); break; }
-    case 'senuelo': add(await prop('treasure_chest', 0, 0, 0, 0, .62)); break;
+    case 'senuelo': add(...cajaSenuelo()); break;
     case 'grava': { const R = 1.9 * (lv > 1 ? 1.15 : 1); const { pbr } = await import('./kit.js'); const m = pbr('gravel', { color: '#b9b2a4' }); const g = new T.CircleGeometry(R, 40); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * R * 2, uv.getY(i) * R * 2); const p = mesh(g, m, 0, .035, 0, false); p.rotation.x = -Math.PI / 2; add(p); const I = new T.InstancedMesh(new T.IcosahedronGeometry(.035, 0), std('#a59d8f', .95), 260), M = new T.Matrix4(); for (let i = 0; i < 260; i++) { const a = i * 2.399, r = Math.sqrt(i / 260) * R; M.makeRotationY(i).setPosition(Math.cos(a) * r, .04, Math.sin(a) * r); M.scale(new T.Vector3(1, .6, 1.2).multiplyScalar(.6 + (i % 5) * .2)); I.setMatrixAt(i, M); } I.castShadow = I.receiveShadow = true; add(I); break; }
     case 'barrera': { const L = lv === 3 ? 6 : 4; for (const s of [-1, 1]) { add(cyl(.045, .05, .95, bk(), s * L, .475, 0)); for (const y of [.35, .6, .8]) add(led('#ff2020', s * L, y, .045, .008)); } const n = [1, 2, 4][lv - 1]; for (let i = 0; i < n; i++) { const b = mesh(new T.CylinderGeometry(.006, .006, L * 2, 6), new T.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: .4, blending: T.AdditiveBlending, depthWrite: false }), 0, .35 + i * .18, 0, false); b.rotation.z = Math.PI / 2; b.name = 'beam'; add(b); } break; }
     case 'aspersor': add(await prop('garden_sprinkler_01', 0, 0, 0, 0, 1.2)); break;
@@ -41,17 +41,65 @@ export async function makeDevice(t, lv = 1) {
   }
   return bake(shade(G));
 }
+// ---- equipos que se confundían en la tarjeta. Piezas grandes, silueta clara y un color propio.
+const acero = () => std('#c3c8cd', .24, .95), laton = () => std('#d9a93a', .28, .9), rojo = () => std('#d8231f', .4);
+// Ladrillitos de encastre, un poco más grandes que los reales para que se vean desde el techo
+function bloquecitos(lv) {
+  const cs = ['#e02a2a', '#2467de', '#f6c81c', '#28a34c', '#f2f2f0', '#ff7a1a'].map(c => std(c, .28)), o = [], R = .72 + .26 * (lv > 1), n = lv > 1 ? 40 : 30;
+  for (let i = 0; i < n; i++) {
+    const m = cs[i % 6], largo = i % 3 ? 4 : 2, b = new T.Group(), P = .034, a = i * 2.39, r = Math.sqrt((i + .5) / n) * R;
+    b.add(box(P * largo, .042, P * 2, m, 0, .021, 0, .003));
+    for (let k = 0; k < largo * 2; k++) b.add(cyl(.0105, .0105, .011, m, (k % largo - (largo - 1) / 2) * P, .047, (k < largo ? -.5 : .5) * P, 0, 10));
+    b.position.set(Math.cos(a) * r, i % 9 === 4 ? .034 : 0, Math.sin(a) * r); b.rotation.set(i % 9 === 4 ? 1.57 : 0, i * 1.7, 0); o.push(b);
+  }
+  return o;
+}
+// Caja de cartón abierta con cartel, billetes a la vista y purpurina que ya se escapa
+function cajaSenuelo() {
+  const c = std('#b98850', .85), c2 = std('#a3753f', .9), o = [box(.46, .3, .02, c, 0, .15, .16, .003), box(.46, .3, .02, c, 0, .15, -.16, .003), box(.02, .3, .3, c2, .22, .15, 0, .003), box(.02, .3, .3, c2, -.22, .15, 0, .003), box(.44, .02, .3, c2, 0, .02, 0, .003)];
+  for (const [w, d, x, z, rx, rz] of [[.46, .14, 0, .225, .55, 0], [.46, .14, 0, -.225, -.55, 0], [.14, .3, .285, 0, 0, -.6], [.14, .3, -.285, 0, 0, .6]]) { const f = box(w, .012, d, c, x, .275, z, .003); f.rotation.set(rx, 0, rz); o.push(f); }
+  const tx = textTex([['AHORROS', 96, 900, 70], ['NO TOCAR', 62, 900, 150]], { w: 420, h: 200, bg: '#f4c400', fg: '#141200' }); o.push(mesh(new T.PlaneGeometry(.36, .17), new T.MeshStandardMaterial({ map: tx, roughness: .6 }), 0, .15, .1715, false));
+  const bi = std('#5fa86a', .8), fj = std('#f0ece0', .8); for (let i = 0; i < 6; i++) { const g = new T.Group(); g.add(box(.15, .035, .075, bi, 0, 0, 0, .003), box(.035, .037, .077, fj, 0, 0, 0, .002)); g.position.set(-.13 + (i % 3) * .13, .23 + Math.floor(i / 3) * .035, -.05 + (i % 2) * .08); g.rotation.y = i * .9; o.push(g); }
+  const pu = ['#ff4fa0', '#4fd4ff', '#ffe03a', '#b8ff5a'].map(k => std(k, .15, .5, { emissive: k, emissiveIntensity: .35 })); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .1 + (i % 7) * .045; const q = mesh(new T.OctahedronGeometry(.011 + (i % 3) * .004), pu[i % 4], Math.cos(a) * r, i % 2 ? .012 : .28 + (i % 5) * .035, Math.sin(a) * r, false); o.push(q); }
+  return o;
+}
+// Reja de hierro: planchuelas, barrotes con punta y aros entre medio
+function rejas(w, y0, y1, z) {
+  const m = std('#15171a', .42, .7), o = [], n = Math.max(4, Math.round(w / .13)), h = y1 - y0, ym = y0 + h * .56;
+  for (let i = 0; i <= n; i++) { const x = -w / 2 + i * w / n; o.push(cyl(.011, .011, h + .08, m, x, (y0 + y1) / 2 + .02, z, 0, 10)); const p = mesh(new T.ConeGeometry(.021, .075, 4), m, x, y1 + .095, z); o.push(p); if (i < n) { const a = mesh(new T.TorusGeometry(w / n / 2 - .012, .007, 6, 18), m, x + w / n / 2, ym + .058, z); o.push(a); } }
+  for (const y of [y0 + .05, ym, ym + .116, y1 - .03]) o.push(mesh(new T.BoxGeometry(w + .12, .026, .016), m, 0, y, z)); for (const s of [-1, 1]) for (const y of [y0 + .05, y1 - .03]) o.push(mesh(new T.BoxGeometry(.03, .06, .16), m, s * (w / 2 + .05), y, z - .06));
+  return o;
+}
+let filmT; const filmTex = () => filmT ||= (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d'); g.fillStyle = 'rgba(150,205,255,.26)'; g.fillRect(0, 0, 512, 384); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 7; g.strokeRect(6, 6, 500, 372); g.fillStyle = 'rgba(255,255,255,.34)'; for (const [x, a] of [[60, 70], [170, 26]]) { g.beginPath(); g.moveTo(x, 384); g.lineTo(x + 210, 0); g.lineTo(x + 210 + a, 0); g.lineTo(x + a, 384); g.fill(); }
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2.4; for (let i = 0; i < 13; i++) { const a = i * .4833; g.beginPath(); g.moveTo(330, 150); for (let r = 1; r < 5; r++) g.lineTo(330 + Math.cos(a + (r % 2) * .09) * r * 24, 150 + Math.sin(a + (r % 2) * .09) * r * 24); g.stroke(); } for (const r of [22, 48, 78]) { g.beginPath(); for (let i = 0; i <= 13; i++) g.lineTo(330 + Math.cos(i * .4833) * r, 150 + Math.sin(i * .4833) * r); g.stroke(); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+// Lámina adhesiva: brillo en diagonal, astillado contenido y una esquina despegada
+function film(w, y0, y1) {
+  const h = y1 - y0 - .1, W = w - .1, m = new T.MeshStandardMaterial({ map: filmTex(), transparent: true, roughness: .06, envMapIntensity: 2, depthWrite: false, side: T.DoubleSide }), y = (y0 + y1) / 2, g = new T.PlaneGeometry(W, h, 14, 14), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = Math.max(0, (p.getX(i) / W + .5) + (p.getY(i) / h + .5) - 1.62); p.setZ(i, u * u * .9); p.setX(i, p.getX(i) - u * u * .25); p.setY(i, p.getY(i) - u * u * .25); } g.computeVertexNormals();
+  const e = new T.MeshStandardMaterial({ map: textTex([['VIDRIO', 62, 900, 62], ['BLINDADO', 74, 900, 136]], { w: 320, h: 192, bg: '#f4c400', fg: '#141200' }), roughness: .4 }); return [mesh(g, m, 0, y, .028, false), mesh(new T.PlaneGeometry(.2, .12), e, -W / 2 + .15, y0 + .15, .034, false)];
+}
+// Pasador de ventana con perilla roja, de los dos lados del marco
+function traba(y0) {
+  const a = acero(), o = []; for (const s of [-1, 1]) { const z = s * .075; o.push(box(.24, .075, .012, a, 0, y0 + .12, z, .006), box(.05, .055, .03, a, -.07, y0 + .12, z + s * .018, .005), box(.05, .055, .03, a, .05, y0 + .12, z + s * .018, .005), box(.05, .075, .04, std('#8d949b', .3, .9), .17, y0 + .12, z + s * .015, .005)); const v = mesh(new T.CylinderGeometry(.013, .013, .3, 12), acero(), .04, y0 + .12, z + s * .028); v.rotation.z = Math.PI / 2; o.push(v, cyl(.008, .008, .05, a, -.02, y0 + .12, z + s * .05, Math.PI / 2, 10), sph(.022, rojo(), -.02, y0 + .12, z + s * .082)); for (const x of [-.1, .1]) o.push(cyl(.006, .006, .004, std('#5d646b', .4, .8), x, y0 + .146, z + s * .008, Math.PI / 2, 8)); } return o;
+}
+// Cerrojo de sobreponer: caja, bocallave de bronce y llavero colgando
+function cerrojo(w) {
+  const x = w / 2 - .17, a = acero(), l = laton(), o = [box(.19, .13, .035, a, x, 1.3, .055, .012), box(.19, .13, .035, a, x, 1.3, -.055, .012), box(.1, .05, .03, std('#8d949b', .3, .9), w / 2 - .035, 1.3, .055, .005)];
+  o.push(cyl(.037, .037, .02, l, x - .03, 1.3, .08, Math.PI / 2), box(.008, .026, .006, bk(), x - .03, 1.295, .092, .001)); for (const [i, k] of [-.075, .07].entries()) o.push(cyl(.006, .006, .004, bk(), x + k, 1.345 - i * .09, .074, Math.PI / 2, 8));
+  const ll = new T.Group(); ll.add(box(.007, .028, .055, l, 0, 0, .02, .002), mesh(new T.TorusGeometry(.021, .0055, 8, 20), l, 0, 0, .062)); const ar = mesh(new T.TorusGeometry(.024, .003, 6, 20), a, 0, -.036, .066); ar.rotation.y = Math.PI / 2; ll.add(ar, box(.034, .055, .008, rojo(), 0, -.087, .066, .004)); ll.children[1].rotation.y = Math.PI / 2; ll.position.set(x - .03, 1.3, .09); o.push(ll); return o;
+}
 // equipos que van sobre una puerta o ventana
 export async function makeOpening(t, o, lv) {
   if (t === 'grasa' || t === 'puas') { const G = new T.Group(), x = (o.nx || 0) * .19, z = (o.nz || 0) * .19; if (t === 'grasa') { const m = std('#17120c', .08, .3, { envMapIntensity: 1.6 }); G.add(cyl(.066, .066, 1.5, m, x, 1.55, z)); for (let i = 0; i < 9; i++) { const a = i * 2.4; const b = sph(.018 + (i % 3) * .007, m, x + Math.cos(a) * .062, .85 + i * .16, z + Math.sin(a) * .062); b.scale.y = 1.9; G.add(b); } const c = mesh(new T.CircleGeometry(.24, 20), m, x + (o.nx || 0) * .2, .045, z + (o.nz || 0) * .2, false); c.rotation.x = -Math.PI / 2; G.add(c); } else { const m = std('#c4c9ce', .28, .95); for (let r = 0; r < (lv > 1 ? 2 : 1) + 1; r++) { const y = 1.7 + r * .24; G.add(cyl(.085, .085, .06, m, x, y, z)); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, q = mesh(new T.ConeGeometry(.013, .26, 5), m, x + Math.cos(a) * .19, y, z + Math.sin(a) * .19); q.rotation.set(Math.PI / 2, 0, -a + Math.PI / 2, 'YXZ'); q.rotation.set(0, -a, -Math.PI / 2); G.add(q); } } } return bake(shade(G)); }
   if (t === 'reja_sky') { const G = new T.Group(), m = std('#17191c', .45, .75), W = (o.w || 1) / 2 + .1; for (let i = 0; i <= Math.round(W * 2 / .14); i++) G.add(cyl(.011, .011, 1.2, m, -W + i * W * 2 / Math.round(W * 2 / .14), .17, 0, Math.PI / 2, 8)); for (const z of [-.6, 0, .6]) G.add(mesh(new T.BoxGeometry(W * 2 + .04, .025, .03), m, 0, .17, z)); return bake(shade(G)); }
   const G = new T.Group(), w = o.w, s = o.t === 'sliding', y0 = o.t === 'window' ? .9 : 0, y1 = o.t === 'window' ? 2.1 : s ? 2.25 : o.t === 'sky' ? .3 : 2.12, out = .13;
   const iron = std('#17191c', .45, .75), st = std('#aeb4ba', .25, .95);
-  if (t === 'rejas') { const n = Math.round(w / .115); for (let i = 0; i <= n; i++) G.add(cyl(.0085, .0085, y1 - y0 + .06, iron, -w / 2 + i * w / n, (y0 + y1) / 2, out + .05, 0, 8)); for (const y of [y0 + .03, (y0 + y1) / 2, y1 - .03]) G.add(mesh(new T.BoxGeometry(w + .1, .03, .012), iron, 0, y, out + .05)); }
+  if (t === 'rejas') G.add(...rejas(w, y0, y1, out + .05));
   else if (t === 'persiana') { const p = await prop('rollershutter_window_01', 0, y0 - .02, out - .04, 0, 1); p.children[0].scale.set((w + .12) / 2.1, (y1 - y0 + .2) / 1.85, .6); p.name = 'shutter'; G.add(p); }
-  else if (t === 'film') { const f = mesh(new T.PlaneGeometry(w - .1, y1 - y0 - .1), std('#bcd8ff', .05, 0, { transparent: true, opacity: .12, envMapIntensity: 3, depthWrite: false }), 0, (y0 + y1) / 2, .02, false); G.add(f, mesh(new T.PlaneGeometry(.12, .06), new T.MeshStandardMaterial({ map: textTex([['FILM', 90]], { w: 256, h: 128, bg: '#d9e8ff', fg: '#123' }), roughness: .3 }), w / 2 - .14, y0 + .12, .024, false)); }
-  else if (t === 'traba') G.add(box(.16, .03, .03, st, 0, y0 + .1, -.07), box(.03, .09, .03, st, .07, y0 + .13, -.07));
-  else if (t === 'cerrojo') G.add(box(.16, .07, .03, st, w / 2 - .17, 1.3, .05), cyl(.018, .018, .02, iron, w / 2 - .2, 1.3, .07, Math.PI / 2), box(.16, .07, .03, st, w / 2 - .17, 1.3, -.05));
+  else if (t === 'film') G.add(...film(w, y0, y1));
+  else if (t === 'traba') G.add(...traba(y0));
+  else if (t === 'cerrojo') G.add(...cerrojo(w));
   else if (t === 'multipunto') for (const y of [.4, 1.02, 1.75]) G.add(box(.13, .09, .035, st, w / 2 - .16, y, .05), box(.13, .09, .035, st, w / 2 - .16, y, -.05));
   else if (t === 'blindada') { const m = std('#3b4148', .32, .85); G.add(box(w - .06, 2.06, .09, m, 0, 1.04, 0, .01)); for (const y of [.3, .8, 1.3, 1.8]) G.add(box(w - .2, .06, .11, std('#565e67', .3, .9), 0, y, 0, .01)); for (const s of [-1, 1]) G.add(cyl(.07, .07, .03, st, .25, 1.05, s * .065, Math.PI / 2), box(.2, .03, .03, st, .25, 1.05, s * .09)); G.name = 'heavy'; }
   else if (t === 'smart') G.add(box(.075, .2, .03, bk(), w / 2 - .15, 1.2, .045), led('#38d0ff', w / 2 - .15, 1.27, .062, .01), box(.075, .2, .03, bk(), w / 2 - .15, 1.2, -.045));

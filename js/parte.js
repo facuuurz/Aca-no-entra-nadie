@@ -4,7 +4,7 @@ export function record(log, e, sim) {
   if (!events.has(e.k) || !e.th || !e.m) return;
   const {x,z,n} = e.th;
   log.push({k:e.k, m:e.m, t:e.t, x,z,n, index:sim.th.indexOf(e.th),
-    zone:sim.where(x,z), upper:!!sim.g.up(x)});
+    zone:sim.where(x,z), upper:!!sim.g.up(x), ...(e.o ? {op:e.o.i} : {})});
 }
 
 export function advice(log) {
@@ -38,6 +38,7 @@ export function showPart(G, container, clock, replay) {
   panel.innerHTML = `<strong>PARTE DE LA CUADRA</strong><p></p>
     <label>Revisar incidente<select aria-label="Incidente de la noche"></select></label>
     <canvas width="800" height="400" role="img"></canvas>
+    <label class="chk"><input type="checkbox"> Ver los recorridos de todos</label>
     <small></small><button type="button">Ver en la repetición</button>`;
   panel.querySelector('p').textContent = focus.zone + ' · ' + tip;
   const list = panel.querySelector('select');
@@ -48,41 +49,52 @@ export function showPart(G, container, clock, replay) {
     const e = log[list.selectedIndex], {g,L} = G.sim;
     const [w,d] = L.lot;
     const ctx = map.getContext('2d');
-    const route = G.frames.filter(f=>f.t<=e.t).map(f=>f.th[e.index]).filter(p=>p && !!p.up===e.upper);
+    const todos = panel.querySelector('input').checked;
+    const route = todos ? G.frames.flatMap(f=>f.th).filter(p=>!!p.up===e.upper && p.st!=='fin')
+      : G.frames.filter(f=>f.t<=e.t).map(f=>f.th[e.index]).filter(p=>p && !!p.up===e.upper);
     const xs=[-w/2,w/2,g.rx(e.x),...route.map(p=>p.x)];
     const zs=[-d/2,d/2,e.z,...route.map(p=>p.z)];
     const cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2;
     const scale = Math.min(750/(Math.max(...xs)-Math.min(...xs)+1),365/(Math.max(...zs)-Math.min(...zs)+1));
     const up = e.upper, offset = up ? g.off : 0;
     ctx.setTransform(scale,0,0,scale,400-cx*scale,200-cz*scale);
-    ctx.fillStyle = '#0e191f';
+    ctx.fillStyle = '#121210';
     ctx.fillRect(cx-400/scale,cz-200/scale,800/scale,400/scale);
     ctx.lineWidth = .1;
-    ctx.strokeStyle = '#45646a';
+    ctx.strokeStyle = '#5c594e';
     ctx.strokeRect(-w/2,-d/2,w,d);
     for (const r of L.rooms) if (!!r.up === up) {
-      ctx.fillStyle='#23383e';
+      ctx.fillStyle='#2f2d27';
       ctx.fillRect(r.x-offset,r.z,r.w,r.d);
-      ctx.strokeStyle='#91aca9';
+      ctx.strokeStyle='#b9b4a2';
       ctx.strokeRect(r.x-offset,r.z,r.w,r.d);
     }
-    ctx.fillStyle='#75bec9';
+    ctx.fillStyle='#8fd0ff';
     for (const o of g.ops) if (!!o.up === up)
       ctx.fillRect(o.x-offset-.22,o.z-.22,.44,.44);
-    ctx.lineWidth=.18;
-    ctx.strokeStyle='#ffd64f';
-    ctx.beginPath();
     let moving=false;
-    for (const frame of G.frames) {
-      if (frame.t > e.t) break;
-      const p = frame.th[e.index];
-      if (!p || !!p.up !== up) { moving=false; continue; }
-      if (moving) ctx.lineTo(p.x,p.z);
-      else ctx.moveTo(p.x,p.z);
-      moving=true;
-    }
+    // Cada recorrido lleva color y trazo propios, para no depender solo del color.
+    const trazar = (index, hasta, color, trazo) => {
+      moving=false;
+      ctx.strokeStyle=color; ctx.setLineDash(trazo); ctx.beginPath();
+      for (const frame of G.frames) {
+        if (frame.t > hasta) break;
+        const p = frame.th[index];
+        if (!p || !!p.up !== up || p.st === 'fin') { moving=false; continue; }
+        if (moving) ctx.lineTo(p.x,p.z);
+        else ctx.moveTo(p.x,p.z);
+        moving=true;
+      }
+    };
     const x=g.rx(e.x);
-    if (moving) ctx.lineTo(x,e.z);
+    if (todos) {
+      ctx.lineWidth=.13;
+      const colores=['#ff9a6b','#8fd0ff','#b8ff8a','#ff8ad0','#d6c2ff','#fff06b'];
+      G.sim.th.forEach((_,i)=> { if (i !== e.index) { trazar(i,1e9,colores[i%6],[[],[.5,.25],[.15,.2]][i%3]); ctx.stroke(); } });
+    }
+    ctx.lineWidth=.2;
+    trazar(e.index,todos?1e9:e.t,'#ffd64f',[]);
+    if (moving && !todos) ctx.lineTo(x,e.z);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(x,e.z,.45,0,Math.PI*2);
@@ -95,6 +107,7 @@ export function showPart(G, container, clock, replay) {
     panel.querySelector('small').textContent=label;
   };
   list.onchange=draw;
+  panel.querySelector('input').onchange=draw;
   panel.querySelector('button').onclick=()=> {
     if (!G.rec) replay(log[list.selectedIndex]);
   };
