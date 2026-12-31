@@ -17,7 +17,7 @@ export const DEV = {
   gnomo: { cat: 'ver', n: 'Enano espía', p: 45, w: 0, batt: 1, net: 'wifi', mount: 'ground', where: 'out', u: 3, range: 6.5, fov: 360, cam: 1, hid: 1, up: [['Barba con 4G', 80, 'No lo frena un inhibidor'], ['Mirada penetrante', 150, 'Ve más lejos y da miedo']] },
   cam_ptz: { cat: 'ver', n: 'Domo motorizado', p: 420, w: 20, net: 'cable', mount: 'wall', where: 'out', u: 5, range: 18, fov: 55, cam: 1, ptz: 1, up: [['Seguimiento veloz', 250, 'Gira más rápido y limpia el lente'], ['Láser verde', 450, 'Marca al ladrón y lo aterra']] },
   cam_term: { cat: 'ver', n: 'Cámara térmica', p: 380, w: 10, net: 'cable', mount: 'wall', where: 'any', u: 6, range: 16, fov: 55, cam: 1, term: 1, up: [['Sensor refrigerado', 260, 'Más alcance'], ['Fusión de imagen', 420, 'Pruebas más rápidas']] },
-  dron: { cat: 'ver', n: 'Dron guardián', p: 650, w: 0, batt: 1, mount: 'ground', where: 'out', u: 7, range: 7, fov: 360, cam: 1, hid: 1, up: [['Hélices silenciosas', 300, 'Vuela más rápido'], ['Reflector y sirena', 500, 'Suma mucho miedo']] },
+  dron: { cat: 'ver', n: 'Dron guardián', p: 420, w: 0, batt: 1, mount: 'ground', where: 'out', u: 7, range: 7, fov: 360, cam: 1, hid: 1, up: [['Hélices silenciosas', 300, 'Vuela más rápido'], ['Reflector y sirena', 500, 'Suma mucho miedo']] },
   // ---- SENSORES
   pir: { cat: 'sentir', n: 'Sensor de movimiento', p: 25, w: 0, batt: 1, net: 'wifi', mount: 'wall', where: 'in', u: 1, range: 7, fov: 100, sens: 1, up: [['Doble tecnología', 60, 'Más alcance'], ['Antisabotaje', 140, 'No lo frena un inhibidor']] },
   magnetico: { cat: 'sentir', n: 'Sensor magnético', p: 15, w: 0, batt: 1, net: 'wifi', mount: 'opening', on: 'any', u: 1, sens: 1, up: [['Imán blindado', 40, 'No lo frena un inhibidor'], ['Chicharra', 90, 'Suena y asusta al abrir']] },
@@ -25,7 +25,7 @@ export const DEV = {
   rotura: { cat: 'sentir', n: 'Rotura de vidrio', p: 35, w: 0, batt: 1, net: 'wifi', mount: 'wall', where: 'in', u: 2, range: 6, fov: 360, sens: 1, up: [['Oído fino', 60, 'Más alcance'], ['Antisabotaje', 130, 'No lo frena un inhibidor']] },
   grava: { cat: 'sentir', n: 'Grava ruidosa', p: 45, w: 0, batt: 1, mount: 'ground', where: 'out', u: 2, range: 2, area: 1, sens: 1, up: [['Canto rodado', 40, 'Zona más grande'], ['Piedra volcánica', 90, 'Frena y cruje incluso mojada']] },
   microfono: { cat: 'sentir', n: 'Micrófono', p: 35, w: 1, net: 'wifi', mount: 'wall', where: 'any', u: 3, range: 8, fov: 360, sens: 1, up: [['Arreglo de 4', 70, 'Más alcance'], ['Filtro con IA', 150, 'Escucha hasta a los silenciosos']] },
-  barrera: { cat: 'sentir', n: 'Barrera infrarroja', p: 160, w: 1, net: 'cable', mount: 'ground', where: 'out', u: 4, line: 8, sens: 1, up: [['Doble haz', 120, 'La tormenta no la engaña'], ['Cuádruple haz', 260, '12 metros de largo']] },
+  barrera: { cat: 'sentir', n: 'Barrera infrarroja', p: 110, w: 1, net: 'cable', mount: 'ground', where: 'out', u: 4, line: 8, sens: 1, up: [['Doble haz', 120, 'La tormenta no la engaña'], ['Cuádruple haz', 260, '12 metros de largo']] },
   alfombra: { cat: 'sentir', n: 'Alfombra de presión', p: 50, w: 0, batt: 1, net: 'cable', mount: 'ground', where: 'in', u: 4, range: 1, area: 1, sens: 1, up: [['Más grande', 60, 'Cubre el doble'], ['Pegajosa', 140, 'Los frena 3 segundos']] },
   pir_ext: { cat: 'sentir', n: 'Detector exterior', p: 120, w: 0, batt: 1, net: 'wifi', mount: 'wall', where: 'out', u: 4, range: 11, fov: 100, sens: 1, up: [['Inmune a mascotas', 110, 'Sin falsas alarmas'], ['Antisabotaje', 220, 'No lo frena un inhibidor']] },
   radar: { cat: 'sentir', n: 'Radar mmWave', p: 85, w: 1, net: 'wifi', mount: 'wall', where: 'any', u: 5, range: 8, fov: 120, sens: 1, xray: 1, up: [['Más antenas', 120, 'Más alcance'], ['Blindado', 240, 'No lo frena un inhibidor']] },
@@ -40,8 +40,8 @@ export const DEV = {
   vecinal: { cat: 'espantar', n: 'Alarma vecinal', p: 90, w: 2, batt: 1, mount: 'system', u: 3, max: 1, up: [['Vecina en la ventana', 100, 'Detecta a los que rondan'], ['Cacerolazo', 220, 'La sirena asusta 30% más']] },
   cumbia: { cat: 'espantar', n: 'Parlante con cumbia', p: 70, w: 30, mount: 'ground', where: 'any', u: 3, range: 4, up: [['Más bajo', 80, 'Bailan 8 segundos'], ['Bola de boliche', 180, 'Bailan dos temas']] },
   monitoreo: { cat: 'espantar', n: 'Monitoreo 24 h', p: 200, w: 0, batt: 1, mount: 'system', u: 4, max: 1, up: [['Línea directa', 180, 'Llegan antes'], ['Móvil propio', 420, 'Todavía antes']] },
-  holograma: { cat: 'espantar', n: 'Holograma de la abuela', p: 300, w: 30, mount: 'ground', where: 'in', u: 5, range: 4.5, up: [['Con chancleta', 200, 'Más miedo'], ['Sabe tu nombre', 380, 'Terror absoluto']] },
-  niebla: { cat: 'espantar', n: 'Cañón de niebla', p: 900, w: 40, mount: 'wall', where: 'in', u: 6, range: 5, up: [['Doble carga', 400, 'Dura más'], ['Aroma a cebolla', 600, 'Además lloran']] },
+  holograma: { cat: 'espantar', n: 'Holograma de la abuela', p: 220, w: 30, mount: 'ground', where: 'in', u: 5, range: 4.5, up: [['Con chancleta', 200, 'Más miedo'], ['Sabe tu nombre', 380, 'Terror absoluto']] },
+  niebla: { cat: 'espantar', n: 'Cañón de niebla', p: 520, w: 40, mount: 'wall', where: 'in', u: 6, range: 5, up: [['Doble carga', 400, 'Dura más'], ['Aroma a cebolla', 600, 'Además lloran']] },
   // ---- TRABAS
   traba: { cat: 'trabar', n: 'Traba de ventana', p: 10, w: 0, batt: 1, mount: 'opening', on: 'window', u: 1, hard: 3, up: [['Acero', 25, '+2 s'], ['Con llave', 60, '+3 s']], hup: [0, 2, 5] },
   cerrojo: { cat: 'trabar', n: 'Cerrojo extra', p: 30, w: 0, batt: 1, mount: 'opening', on: 'door', u: 1, hard: 6, up: [['Antibumping', 50, '+3 s'], ['Cilindro europeo', 110, '+5 s']], hup: [0, 3, 8] },
@@ -50,10 +50,10 @@ export const DEV = {
   film: { cat: 'trabar', n: 'Film de seguridad', p: 70, w: 0, batt: 1, mount: 'opening', on: 'window', u: 2, hard: 8, hid: 1, up: [['Doble capa', 60, '+4 s'], ['Laminado', 160, '+6 s']], hup: [0, 4, 10] },
   senuelo: { cat: 'trabar', n: 'Caja señuelo', p: 45, w: 0, batt: 1, mount: 'ground', where: 'in', u: 2, up: [['Purpurina eterna', 50, 'Más miedo'], ['Con rastreador', 140, 'Pruebas al 100%']] },
   multipunto: { cat: 'trabar', n: 'Cerradura multipunto', p: 180, w: 0, batt: 1, mount: 'opening', on: 'door', u: 3, hard: 13, up: [['Marco reforzado', 130, '+6 s'], ['Escudo magnético', 280, '+8 s']], hup: [0, 6, 14] },
-  caja: { cat: 'trabar', n: 'Caja fuerte', p: 320, w: 0, batt: 1, mount: 'loot', u: 3, up: [['Amurada', 160, '+10 s'], ['Con trampa de tinta', 320, '+12 s y los marca']] },
-  smart: { cat: 'trabar', n: 'Cerradura inteligente', p: 160, w: 0, batt: 1, net: 'wifi', mount: 'opening', on: 'door', u: 4, hard: 9, sens: 1, up: [['Huella digital', 120, '+4 s'], ['Cifrado militar', 260, 'No la frena un inhibidor']], hup: [0, 4, 8] },
+  caja: { cat: 'trabar', n: 'Caja fuerte', p: 260, w: 0, batt: 1, mount: 'loot', u: 3, up: [['Amurada', 160, '+10 s'], ['Con trampa de tinta', 320, '+12 s y los marca']] },
+  smart: { cat: 'trabar', n: 'Cerradura inteligente', p: 130, w: 0, batt: 1, net: 'wifi', mount: 'opening', on: 'door', u: 4, hard: 9, sens: 1, up: [['Huella digital', 120, '+4 s'], ['Cifrado militar', 260, 'No la frena un inhibidor']], hup: [0, 4, 8] },
   persiana: { cat: 'trabar', n: 'Persiana metálica', p: 190, w: 5, mount: 'opening', on: 'window', u: 4, hard: 14, up: [['Lamas de acero', 130, '+6 s'], ['Resorte manual', 220, 'Funciona sin luz']], hup: [0, 6, 10] },
-  blindada: { cat: 'trabar', n: 'Puerta blindada', p: 620, w: 0, batt: 1, mount: 'opening', on: 'door', u: 5, hard: 28, up: [['Bisagras ocultas', 280, '+10 s'], ['Grado bóveda', 520, '+15 s']], hup: [0, 10, 25] },
+  blindada: { cat: 'trabar', n: 'Puerta blindada', p: 380, w: 0, batt: 1, mount: 'opening', on: 'door', u: 5, hard: 28, up: [['Bisagras ocultas', 280, '+10 s'], ['Grado bóveda', 520, '+15 s']], hup: [0, 10, 25] },
   reja_sky: { cat: 'trabar', n: 'Reja de claraboya', p: 80, w: 0, batt: 1, mount: 'opening', on: 'sky', u: 3, hard: 15, up: [['Hierro macizo', 90, '+6 s'], ['Con candado adentro', 200, '+8 s']], hup: [0, 6, 14] },
   // ---- PERÍMETRO
   grasa: { cat: 'perim', n: 'Grasa en el caño', p: 35, w: 0, batt: 1, mount: 'opening', on: 'pipe', u: 3, up: [['Grasa de motor', 40, 'Alcanza para 6 en vez de 3'], ['Receta de la abuela', 110, 'Se caen casi siempre y asusta más']] },
@@ -64,10 +64,10 @@ export const DEV = {
   concertina: { cat: 'perim', n: 'Concertina', p: 180, w: 0, batt: 1, mount: 'perimeter', u: 3, max: 1, climb: 8, up: [['Doble rollo', 130, 'Más demora'], ['Acero inoxidable', 260, 'Todavía más']] },
   cerco: { cat: 'perim', n: 'Cerco eléctrico', p: 420, w: 15, mount: 'perimeter', u: 4, max: 1, climb: 3, sens: 1, up: [['Más joules', 220, 'Más miedo'], ['Batería propia', 420, 'Funciona en el corte']] },
   // ---- GUARDIANES
-  perro: { cat: 'vivos', n: 'Ovejero alemán', p: 180, w: 0, batt: 1, mount: 'ground', where: 'out', u: 1, range: 9, tope: .6, up: [['Adiestrado', 160, 'No acepta bifes y aguanta 9 segundos'], ['Doctorado en ladridos', 320, 'Más miedo, más rápido, aguanta 12 y no le teme al ruido']] },
-  gansos: { cat: 'vivos', n: 'Patrulla de gansos', p: 95, w: 0, batt: 1, mount: 'ground', where: 'out', u: 4, range: 7, tope: .7, up: [['Entrenamiento militar', 110, 'Corren más'], ['Gansos de elite', 240, 'Nadie está a salvo']] },
+  perro: { cat: 'vivos', n: 'Ovejero alemán', p: 180, max: 2, w: 0, batt: 1, mount: 'ground', where: 'out', u: 1, range: 9, tope: .6, up: [['Adiestrado', 160, 'No acepta bifes y aguanta 9 segundos'], ['Doctorado en ladridos', 320, 'Más miedo, más rápido, aguanta 12 y no le teme al ruido']] },
+  gansos: { cat: 'vivos', n: 'Patrulla de gansos', p: 130, max: 2, w: 0, batt: 1, mount: 'ground', where: 'out', u: 4, range: 7, tope: .7, up: [['Entrenamiento militar', 110, 'Corren más'], ['Gansos de elite', 240, 'Nadie está a salvo']] },
   aspiradora: { cat: 'vivos', n: 'Aspiradora patrulla', p: 180, w: 0, batt: 1, net: 'wifi', mount: 'ground', where: 'in', u: 5, range: 1.2, up: [['Modo turbo', 120, 'Más rápida'], ['Con cámara', 240, 'Además los filma']] },
-  garita: { cat: 'vivos', n: 'Garita con vigilador', p: 560, w: 5, batt: 1, mount: 'ground', where: 'out', u: 5, max: 2, range: 11, up: [['Más café', 220, 'Corre más rápido'], ['Rubén y handy', 420, 'Llama a la policía él mismo']] },
+  garita: { cat: 'vivos', n: 'Garita con vigilador', p: 420, w: 5, batt: 1, mount: 'ground', where: 'out', u: 5, max: 2, range: 11, up: [['Más café', 220, 'Corre más rápido'], ['Rubén y handy', 420, 'Llama a la policía él mismo']] },
   // ---- ENERGÍA Y RED
   ups: { cat: 'energia', n: 'UPS', p: 120, w: 0, batt: 1, mount: 'system', u: 2, max: 3, wh: 120, up: [['Más baterías', 120, '220 Wh'], ['Litio', 280, '400 Wh']] },
   gabinete: { cat: 'energia', n: 'Gabinete del medidor', p: 90, w: 0, batt: 1, mount: 'system', u: 3, max: 1, up: [['Con candado', 60, '+10 s'], ['Con descarga', 150, 'Le da una patada']] },
@@ -111,7 +111,7 @@ const INFO = {
   monitoreo: ['Una persona atiende a la central y apura a la policía.', 'Llegan 25% antes y nunca te multan por una falsa alarma.', 'Sin la central no hace nada.'],
   holograma: ['La abuela aparece y los reta.', 'Uno de los sustos más grandes que hay, y nadie es inmune.', 'Funciona una vez por ladrón. Sin luz no aparece.'],
   niebla: ['Llena el ambiente de humo: no ven ni sus manos.', 'Deja casi quietos a todos los que estén ahí durante 12 segundos.', 'Una sola carga por noche. Tapa también tus cámaras comunes.'],
-  traba: ['Suma 3 segundos para forzar una ventana.', 'Por monedas trabás toda la casa.', 'Sola no alcanza para los que saben.'],
+  traba: ['Suma 3 segundos para forzar una ventana.', 'Por monedas trabás toda la casa, y cuanto más tardan más nervios les da.', 'Sola no alcanza para los que saben.'],
   cerrojo: ['Suma 6 segundos a una puerta.', 'Se acumula con las otras cerraduras de la misma puerta.', 'Frena, pero no avisa.'],
   bloquecitos: ['El que los pisa grita y se frena.', 'Al que anda en medias le duele el doble.', 'Cubre poco y funciona una vez por ladrón.'],
   rejas: ['Suman 16 segundos a una ventana o ventanal.', 'Lo que más frena por lo que cuesta, sin luz ni WiFi.', 'Se ven: muchos buscan otra entrada.'],
@@ -133,7 +133,7 @@ const INFO = {
   perro: ['Firulais corre al intruso del jardín, lo demora y te muestra dónde está.', 'Va solo, sin luz ni WiFi, y escucha antes que cualquier sensor.', 'Cuida a uno por vez y se cansa a los 7 segundos de correr. Con un bife se distrae, y la tormenta y las sirenas lo asustan.'],
   gansos: ['Tres gansos que molestan y demoran en el jardín.', 'No aceptan bifes, no les temen a las sirenas y pueden correr a tres ladrones a la vez.', 'Asustan poco de a uno, corren menos que un perro y no se alejan de su lugar.'],
   aspiradora: ['Recorre el piso y los hace caer de cola.', 'Se mueve: ni los vivos saben dónde va a estar.', 'Tarda en cruzarse con alguien. Cuida un solo piso.'],
-  garita: ['El Rubén corre a los intrusos del jardín.', 'El único guardián que detiene ladrones sin la policía.', 'Le lleva unos segundos. No entra a la casa.'],
+  garita: ['El Rubén corre a los intrusos del jardín.', 'El único guardián que detiene ladrones sin la policía.', 'Le lleva unos segundos, y no entra a la casa.'],
   ups: ['Mantiene todo prendido en un corte de luz.', 'Arranca en el acto: no se apaga nada ni un segundo.', 'Dura según lo que consuma la casa.'],
   gabinete: ['Blinda el medidor de la calle.', 'Le suma 16 segundos al que te quiere cortar la luz.', 'No ayuda si el corte es de toda la cuadra.'],
   poe: ['Pasa a cable todo lo que usa WiFi.', 'Adiós hackers, inhibidores y cortes de internet, de una vez.', 'Necesita luz.'],
@@ -142,7 +142,7 @@ const INFO = {
   generador: ['Alimenta toda la casa durante un corte.', 'No se agota: dura toda la noche.', 'Tarda 10 segundos en arrancar.'],
   firewall: ['Protege tu WiFi de los hackers.', 'Hackearte les lleva el triple, y mientras tanto los ves.', 'Contra un inhibidor no hace nada.'],
   antijam: ['Da la alarma cuando alguien tapa o hackea tu señal.', 'Convierte el ataque del hacker en un aviso para vos.', 'Con los que no usan aparatos no hace nada.'],
-  solar: ['Paneles y una batería enorme.', 'No hay más cortes: ni del barrio ni del medidor.', 'Lo más caro del catálogo.'],
+  solar: ['Paneles y una batería enorme.', 'No hay más cortes: ni del barrio ni del medidor.', 'Es lo más caro del catálogo.'],
 };
 for (const [k, v] of Object.entries(DEV)) { v.id = k; [v.uso, v.ven, v.deb] = INFO[k]; }
 

@@ -120,7 +120,7 @@ export const ladron = {
     mirar(th, o.nx || o.nz ? Math.atan2(-o.nx, -o.nz) * (1) + (g => (o.nx * (th.x - o.x) + o.nz * (th.z - o.z) < 0 ? Math.PI : 0))() : Math.atan2(o.x - th.x, o.z - th.z), dt); th.desc = 1;
     for (const d of o.devs) {
       const l = nv(d); if (d.t === 'vibracion' && d.ok && th.prog > (l > 1 ? .4 : 1.6) && !d.hit[th.i]) { d.hit[th.i] = 1; this.trip(d, th); } if (d.t === 'smart' && d.ok && th.prog > 2 && !d.hit[th.i]) { d.hit[th.i] = 1; this.trip(d, th); }
-      if (d.t === 'film' && !d.hit[th.i] && th.prog > 3) { d.hit[th.i] = 1; this.tag(th, 'film'); this.bubble(th, '¿Este vidrio no se rompe?'); } if (d.D.hard) { this.aporta(d.t, dt * 3, d); if (th.prog > 4) this.tag(th, d.t); }
+      if (d.t === 'film' && !d.hit[th.i] && th.prog > 3) { d.hit[th.i] = 1; this.tag(th, 'film'); this.bubble(th, '¿Este vidrio no se rompe?'); } if (d.D.hard) { this.aporta(d.t, dt * 3, d); if (th.prog > 4) { this.tag(th, d.t); this.scare(th, dt * .7, d.t, '', d); if (th.st !== 'fuerza') return; } } // lo que no cede los pone nerviosos
     }
     if (th.prog < th.need) return; o.open = true; o.shut = false; this.ver++; th.st = 'abre'; th.prog = 0; this.ruido(o.x, o.z, o.t === 'window' ? 12 : 9); this.say('open', this.opName(o.i) + ' forzada', { th, o, bad: 1 });
     for (const d of o.devs) if (d.t === 'magnetico' && d.ok) { this.trip(d, th); if (nv(d) === 3) this.scare(th, 22, 'magnetico', '', d); }

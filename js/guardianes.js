@@ -51,7 +51,7 @@ export const guardianes = {
   apretar(m, T, l, dt) {
     const D = Math.hypot(T.x - m.x, T.z - m.z), k = m.t === 'perro' && this.miedoso(m) ? .5 : 1; if (D < 6 && m.t !== 'gansos') { this.see(T, 2); this.scare(T, dt * 1.2 * k, m.t, '', m.d); }
     if (D > 1.75 || !this.g.los(m.x, m.z, T.x, T.z, false)) return; if (m.t === 'perro' && T.perk.includes('bife') && l < 2 && !m.fed) { m.fed = 1; m.busy = 20; this.say('steak', 'Le tiraron un bife al perro', { m, th: T, bad: 1 }); this.bubble(T, 'Tome, perrito'); return; }
-    this.see(T, 2); T.slow = m.t === 'perro' ? .68 : .75; this.scare(T, dt * (m.t === 'perro' ? 8 * k : m.t === 'gansos' ? 4 : 12), m.t, '', m.d);
+    this.see(T, 2); T.slow = m.t === 'perro' ? .68 : m.t === 'gansos' ? .85 : .6; this.scare(T, dt * (m.t === 'perro' ? 8 * k : m.t === 'gansos' ? 3 : 12), m.t, '', m.d);
   },
   // Un punto pisable del jardín, cerca del pedido
   afuera(x, z) { const g = this.g; if (!g.inLot(x, z) || g.up(x)) return null; let c = g.cell(x, z); if (c < 0) return null; if (g.room[c] >= 0) { let b = -1, bd = 3; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const px = x + i * .5, pz = z + j * .5, q = g.cell(px, pz), d = Math.hypot(px - x, pz - z); if (q >= 0 && g.room[q] < 0 && !g.block[q] && g.inLot(px, pz) && d < bd) { bd = d; b = q; } } if (b < 0) return null; c = b; } c = g.libreCerca(...g.pos(c)); return g.pos(c); },
@@ -67,7 +67,7 @@ export const guardianes = {
     let T = null, bd = 1e9; for (const t of this.th) { if (!this.percibe(m, t, R)) continue; const d = Math.hypot(t.x - m.x, t.z - m.z); if (d < bd) { bd = d; T = t; } } if (T) { m.ux = T.x; m.uz = T.z; m.sin = 0; } else m.sin = (m.sin || 0) + dt;
     if (T || m.sin < 1.5 && m.ux != null) {
       if (m.st !== 'persigue') { m.st = 'persigue'; this.say('guard', '', { m, th: T }); } m.lk = [m.ux, m.uz]; const D = Math.hypot(m.ux - m.x, m.uz - m.z); if (D > .85) { this.irA(m, m.ux, m.uz, 2.6 * (l > 1 ? 1.3 : 1), PASO.corre, dt, .22); m.an = m.v > 2 ? 'corre' : 'camina'; } else { parar(m, PASO.corre, dt); mirar(m, Math.atan2(m.ux - m.x, m.uz - m.z), dt); mover(g, m, dt); m.an = 'alto'; }
-      if (T) { this.apretar(m, T, l, dt); if (D < 1.75) { m.hold = (m.hold || 0) + dt; if (l === 3 && !this.police) this.call911(true); if (m.hold > 5 / E && T.fear > 45 && this.live(T) && !T.y && D < 1.3) { m.hold = 0; if (this.arrest(T, 'El Rubén', -1)) { T.ar.gu = 1; m.ar = T; } } } } return;
+      if (T) { this.apretar(m, T, l, dt); if (D < 1.75) { m.hold = (m.hold || 0) + dt; if (l === 3 && !this.police) this.call911(true); if (m.hold > 3.6 / E && T.fear > 32 && this.live(T) && !T.y && D < 1.3) { m.hold = 0; if (this.arrest(T, 'El Rubén', -1)) { T.ar.gu = 1; m.ar = T; } } } } return;
     }
     const D = Math.hypot(m.hx - m.x, m.hz - m.z); m.st = D > .4 ? 'vuelve' : 'descansa'; if (D > .4) { this.irA(m, m.hx, m.hz, 1.4, PASO.camina, dt, .2); m.an = 'camina'; } else { parar(m, PASO.camina, dt); mirar(m, m.d.r || 0, dt, 3); mover(g, m, dt); m.an = 'observa'; }
   },

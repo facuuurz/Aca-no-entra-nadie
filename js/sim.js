@@ -17,7 +17,7 @@ export function upsWh(niveles) { return niveles.reduce((a, lv) => a + [DEV.ups.w
 
 export class Sim {
   constructor(L, S, seed = 1) {
-    this.L = L; this.S = S; this.dif = L.dif ?? L.id; this.ver = 0; this.pausa = 0; this.pausas = []; this.g = new Grid(L); this.t = 0; this.seed = seed * 7919 + 13; this.ev = []; this.th = []; this.wi = 0; this.over = false; for (const p of this.g.ports) if (p.a < 0 || p.b < 0) console.warn('portal fuera del plano', L.id, p.o);
+    this.L = L; this.S = S; this.dif = L.dif ?? L.id; this.ver = 0; this.pausa = 0; this.pausas = []; this.turno = 0; this.g = new Grid(L); this.t = 0; this.seed = seed * 7919 + 13; this.ev = []; this.th = []; this.wi = 0; this.over = false; for (const p of this.g.ports) if (p.a < 0 || p.b < 0) console.warn('portal fuera del plano', L.id, p.o);
     this.inventory = new Map();
     this.mejor = new Map();
     for (const d of S.devices) { this.inventory.set(d.t, (this.inventory.get(d.t) || 0) + 1); this.mejor.set(d.t, Math.max(this.mejor.get(d.t) || 1, nv(d))); }
@@ -297,7 +297,7 @@ export class Sim {
   step(dt) {
     if (this.over) return; this.t += dt; this.esperar(dt); const T = this.reloj(); for (const e of this.evs) { if (e.t0 == null && T >= e.a) e.t0 = this.t; const on = e.t0 != null && this.t < e.t0 + e.d; if (on !== e.on) { e.on = on; if (e.k === 'apagon') this.gridOn = !on; if (e.k === 'internet') { this.netOn = !on; } this.say('event', on ? EVENT[e.k][0] : 'Terminó: ' + EVENT[e.k][0].toLowerCase(), { e: e.k, on, bad: on }); } }
     for (const k in this.cds) if (this.cds[k] > 0) this.cds[k] -= dt; if (this.lights > 0) this.lights -= dt; this.power(dt);
-    while (this.wi < this.L.waves.length && !this.hayPolicia() && T >= this.L.waves[this.wi][1]) this.spawn(this.L.waves[this.wi++][0]);
+    while (this.wi < this.L.waves.length && !this.hayPolicia() && T >= this.L.waves[this.wi][1] && this.t >= this.turno) { const W = this.L.waves, i = this.wi++; this.spawn(W[i][0]); if (W[i + 1]) this.turno = this.t + Math.min(4, W[i + 1][1] - W[i][1]); }
     this.devices(dt); this.recierra(dt); for (const t of this.th) this.thief(t, dt); for (const m of this.mobs) this.mob(m, dt); this.ruidos.length = 0; this.cops(dt); this.juntos(dt);
     if (this.wi >= this.L.waves.length && this.th.every(t => !this.live(t)) && (!this.police || this.police.st === 'viene' && !this.police.retiro) && !this.th.some(t => t.st === 'detenido' && t.ar?.ph !== 'auto')) { this.endT = (this.endT || 0) + dt; if (this.endT > 2.5) this.finish(); } if (this.t > this.L.dur + this.pausa + 130) this.finish();
   }
