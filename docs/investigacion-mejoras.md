@@ -9,7 +9,7 @@ Revisado el 31/12/2026. Complementa a [investigacion.md](investigacion.md), que 
 - El tutorial actual son cinco carteles que se leen. Conviene una noche corta que se juegue, donde cada paso avanza cuando la persona hace la acción.
 - WebGPU no conviene hoy. Con muchas mallas sueltas, tarda más por cuadro y mucho más en el primero.
 - La primera carga pide 145 archivos y 11,2 MB sin comprimir. Lo que más pesa en un celular es la memoria: unas 280 MB de texturas descomprimidas.
-- La racha de días seguidos vuelve a cero si faltás. Conviene cambiarla por un total que nunca baja.
+- La racha de días seguidos volvía a cero si faltabas. Ahora se muestra el total de guardias ganadas, que nunca baja.
 - itch.io se puede hacer con el paquete actual. Steam y Google Play piden trabajo y pagos previos.
 
 ## 1. ¿Qué hacen bien los tutoriales?
@@ -59,7 +59,7 @@ Reglas: ocho palabras por aviso, ayuda extra solo después de unos segundos sin 
 
 El juego llega a 974 llamadas de dibujo, no a 4.000. La diferencia real puede ser menor y por eso hace falta medirla acá.
 
-> **MEDICIÓN:** completar con la prueba dentro del juego (casa, equipo, CPU por cuadro, primer cuadro y versión de three.js).
+**Medición propia.** En la mansión, con three r186 y sin placa de video, WebGLRenderer tardó entre 21,5 y 23,1 ms por cuadro, y WebGPURenderer sobre WebGL 2, entre 30,3 y 31,5. El primer cuadro pasó de 3,3 a 14 segundos. Sobre WebGPU no hubo un dato válido en este entorno. El detalle está en [rendimiento](rendimiento.md).
 
 **Decisión:** seguir con WebGLRenderer. Volver a mirar cuando se cierre la incidencia 30560 o si aparece una función que WebGL no pueda dar.
 

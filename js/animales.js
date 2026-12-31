@@ -1,5 +1,6 @@
 // Locomoción de cuatro patas y de ganso. La fase avanza con los metros recorridos y cada pata pisa con IK.
 import { T, SKU, glb } from './kit.js';
+import { elegir } from './detalle.js';
 import { ik2, giraEje, orienta, damp, clamp, suave, ang } from './pose.js';
 const V = () => new T.Vector3(), va = V(), vb = V(), vg = V(), qa = new T.Quaternion(), qb = new T.Quaternion(), sc = V(), pp = V();
 const cuelga = b => { for (const h of b.children) if (h.isBone) { h.updateMatrix(); h.matrixWorld.multiplyMatrices(b.matrixWorld, h.matrix); cuelga(h); } };
@@ -27,7 +28,7 @@ export class Beast {
   constructor(kind) { this.kind = kind; this.g = new T.Group(); this.f = Math.random(); this.jaw = 0; this.T = Math.random() * 9; this.vv = this.ww = this.aa = 0; this.p = { ...CERO }; this.lk = [0, 0]; this.lod = 0; this.deb = 0; this.desliz = 0; }
   async init() {
     const perro = this.perro = this.kind === 'perro', src = await glb(perro ? 'p/Dog_GermanShepard_01' : 'p/Bird_Goose_White_01'), m = this.m = SKU.clone(src.scene); this.g.add(m); const b = this.b = {}; this.hu = [];
-    m.traverse(o => { if (!o.isMesh && o.name !== m.name) { const n = o.name.replace(/^(dog|goose)_/, ''); b[n] = o; o.userData.q = o.quaternion.clone(); o.userData.p = o.position.clone(); this.hu.push(o); } if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    m.traverse(o => { if (!o.isMesh && o.name !== m.name) { const n = o.name.replace(/^(dog|goose)_/, ''); b[n] = o; o.userData.q = o.quaternion.clone(); o.userData.p = o.position.clone(); this.hu.push(o); } if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; (this.mallas ||= []).push(o); } });
     this.raiz = b.Pelvis.parent; if (!this.raiz.userData.q) { this.raiz.userData.q = this.raiz.quaternion.clone(); this.raiz.userData.p = this.raiz.position.clone(); this.hu.push(this.raiz); }
     this.g.updateMatrixWorld(true); this.y0 = this.raiz.position.y; const inv = this.g.matrixWorld.clone().invert();
     const pata = (s, del) => { const n = perro ? del ? ['_UpperArm', '_Forearm', '_Hand', '_Finger0'] : ['_Thigh', '_Calf', '_Foot', '_Toe0'] : ['_Thigh', '_Calf', '_Foot', '_Toe0'], [a, bb, c, d] = n.map(k => b[s + k]), en = o => o.getWorldPosition(V()).applyMatrix4(inv); const dedo = en(d), tob = en(c); return { del, s: s === 'L' ? 1 : -1, a, b: bb, c, d, clav: del ? b[s + '_Clavicle'] : null, casa: dedo, of: tob.sub(dedo), q: c.getWorldQuaternion(new T.Quaternion()), T: V(), P: V(), L: V(), con: false }; };
@@ -88,6 +89,7 @@ export class Beast {
     // El modelo trae las alas pegadas al cuerpo: al enojarse se despliegan unas propias.
     for (const w of this.alas) { const q = s.a, bat = Math.sin(t * 21); w.o.visible = q > .05; w.o.scale.set(q, 1, .55 + .45 * q); w.o.rotation.set(-.12 - bat * .12, 0, w.d * (.35 + bat * .75)); w.p.rotation.z = w.d * (.1 - Math.sin(t * 21 - 1) * .55); } this.gira('Tail', -s.a * .3 + Math.sin(t * 9) * .1 * suave(.8, 1, Math.sin(t * .5)), X);
   }
+  nivel(tol) { for (const o of this.mallas) { const f = o.geometry.userData.niveles; if (f) o.geometry = f[o.userData.nv = elegir(f, tol, o.userData.nv || 0)].g; } }
   dispose() { this.g.traverse(o => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); }
 }
 Beast.U = new T.Vector3(0, 1, 0); Beast.EX = new T.Vector3(1, 0, 0);

@@ -27,7 +27,9 @@ export function menu(tab = 'op') {
   valores(); $('oRe').hidden = true; $('mnAy').innerHTML = controles(mobile, n ? 'noc' : 'dia'); pintarMudo(); pestana(tab); $('menu').hidden = false; $('mnGo').focus({ preventScroll: true });
 }
 export function menuOff() { if (!G.mnu) return; G.mnu = 0; $('menu').hidden = true; al.volver?.(); volver?.focus?.({ preventScroll: true }); }
-function valores() { $('oVol').value = OP.vol; $('oVolN').textContent = OP.vol + '%'; $('oMov').checked = !!OP.mov; $('oCon').checked = !!OP.con; $('oDal').checked = !!OP.dal; $('oRes').checked = !!OP.res; $('oTxt').value = OP.txt; $('ql').value = G.ql; $('oFull').checked = !!document.fullscreenElement; $('oFullR').hidden = !document.documentElement.requestFullscreen; }
+// Sin elección guardada, la calidad la decide el equipo y se ajusta sola.
+const elegida = () => store.get(KEY + 'q') || 'auto';
+function valores() { $('oVol').value = OP.vol; $('oVolN').textContent = OP.vol + '%'; $('oMov').checked = !!OP.mov; $('oCon').checked = !!OP.con; $('oDal').checked = !!OP.dal; $('oRes').checked = !!OP.res; $('oTxt').value = OP.txt; $('ql').value = elegida(); $('oFull').checked = !!document.fullscreenElement; $('oFullR').hidden = !document.documentElement.requestFullscreen; }
 function pestana(t) { for (const b of $('mnTabs').children) { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); } $('mnOp').hidden = t !== 'op'; $('mnAcc').hidden = t !== 'acc'; $('mnCon').hidden = t !== 'con'; $('mnBody').scrollTop = 0; }
 function leer() { Object.assign(OP, { vol: +$('oVol').value, mov: +$('oMov').checked, con: +$('oCon').checked, dal: +$('oDal').checked, res: +$('oRes').checked, txt: +$('oTxt').value }); $('oVolN').textContent = OP.vol + '%'; A.vol = OP.vol / 100; if (A.x) A.mute(!!OP.mudo); aplicarAccesibilidad(); guardarOpciones(); G.mn1 = 1; }
 export function atraparMenu(e) { if (e.key === 'Tab') atrapar($('mn'), e); }
@@ -36,7 +38,7 @@ export function instalarMenu(acciones) {
   al = acciones; A.vol = OP.vol / 100; A.on = !OP.mudo; const refrescar = setupOptions(OP, A, guardarOpciones);
   $('oVol').oninput = leer; $('oVol').onchange = () => { A.init(); if (OP.vol && OP.mudo) silenciar(false); else A.ok(); }; for (const i of ['oMov', 'oCon', 'oDal', 'oRes', 'oTxt']) $(i).onchange = leer;
   $('oFull').onchange = e => { const r = e.target.checked ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.(); r?.catch?.(() => { e.target.checked = !!document.fullscreenElement; toast('El navegador no deja usar pantalla completa acá', 1); }); };
-  $('ql').onchange = () => { $('oRe').hidden = $('ql').value === G.ql; $('oReT').textContent = G.ph === 'night' ? 'Aplicar y reiniciar (perdés esta noche)' : 'Aplicar y reiniciar'; }; $('oRe').onclick = () => { store.set(KEY + 'q', $('ql').value); if (G.ph !== 'title') persist(); location.reload(); };
+  $('ql').onchange = () => { $('oRe').hidden = $('ql').value === elegida(); $('oReT').textContent = G.ph === 'night' ? 'Aplicar y reiniciar (perdés esta noche)' : 'Aplicar y reiniciar'; }; $('oRe').onclick = () => { store.set(KEY + 'q', $('ql').value === 'auto' ? null : $('ql').value); if (G.ph !== 'title') persist(); location.reload(); };
   $('oDef').onclick = () => { const t = OP.tut; Object.assign(OP, settings(), { tut: t }); refrescar(); valores(); aplicarAccesibilidad(); leer(); $('mnAy').innerHTML = controles(mobile, 'dia'); };
   $('teclas').addEventListener('change', () => { $('mnAy').innerHTML = controles(mobile, G.ph === 'night' ? 'noc' : 'dia'); });
   $('mnTabs').onclick = e => { const b = e.target.closest('button'); if (b) pestana(b.dataset.t); }; $('mnGo').onclick = menuOff; $('menu').onclick = e => { if (e.target === $('menu')) menuOff(); }; $('bMenu').onclick = () => menu(); $('mnMudo').onclick = () => silenciar();

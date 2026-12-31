@@ -78,7 +78,13 @@ export function registro(storage, hoy = null) {
   const mejor = Math.max(0,...hist.map(e=>e.score)), dias = new Set(hist.filter(e=>e.score>0).map(e=>numero(e.date)));
   let racha = 0, d = hoy ? numero(hoy) : Math.max(...dias,-1); if (hoy && !dias.has(d)) d--;
   while (dias.has(d)) { racha++; d--; }
-  return {hist, mejor, racha};
+  // Guardias defendidas en total. Nunca baja, aunque se falte un día o el historial se recorte.
+  return {hist, mejor, racha, total:dias.size + (entero(hist[0]?.previas) ? hist[0].previas : 0)};
+}
+function recortar(hist) {
+  const fuera = hist.slice(0,-120), l = hist.slice(-120);
+  if (fuera.length) l[0].previas = (l[0].previas || 0) + (fuera[0].previas || 0) + fuera.filter(e=>e.score > 0).length;
+  return l;
 }
 export function anotar(storage, turno, sim, money) {
   const r = registro(storage), pts = score(sim,money,turno), n = cumplidos(turno,sim,money).length;
@@ -86,6 +92,6 @@ export function anotar(storage, turno, sim, money) {
   const antes = e ? e.score : 0;
   if (!e) r.hist.push(e = {date:turno.date,casa:turno.level.id,score:0,stars:0,intentos:0,medallas:0});
   e.intentos++; e.score = Math.max(e.score,pts); e.stars = Math.max(e.stars,sim.result.stars); e.medallas = Math.max(e.medallas,n);
-  try { storage.setItem(CLAVE,JSON.stringify(r.hist.slice(-120))); } catch {}
+  try { storage.setItem(CLAVE,JSON.stringify(recortar(r.hist))); } catch {}
   return {...registro(storage,turno.date), puntos:pts, antes, objetivos:n, record:pts > antes};
 }
