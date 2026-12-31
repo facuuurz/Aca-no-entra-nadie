@@ -29,7 +29,6 @@ Grabaciones de noches reales: [arresto](videos/arresto.mp4), [perro](videos/perr
 
 - **Muñeco de trapo completo y motion matching.** Las caídas usan gravedad y poses. Motion matching necesita mucha más captura de la que hay disponible.
 - **Clips propios de arranque y frenada.** El cuerpo acelera y se inclina, pero no hay un gesto grabado.
-- **Sonidos nuevos.** Los arrestos usan los que ya había, con globos de diálogo.
 - **Prueba con personas, celulares reales, Firefox y Safari.**
 - **Medición a 60 cuadros por segundo en una placa.** Este entorno no tiene.
 

@@ -66,3 +66,8 @@ export async function prontuario(id, c) {
     const px = new Uint8Array(160 * 160 * 4); r.setRenderTarget(e.rm); r.setClearColor(0, 0); r.clear(); r.render(e.s, cam); r.readRenderTargetPixels(e.rm, 0, 0, 160, 160, px); r.setRenderTarget(null); e.s.remove(p.g); return lienzo(px, 160, 160);
   })(); const i = await caras[id], g = c.getContext('2d'); g.fillStyle = '#8f9189'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = 'rgba(0,0,0,.25)'; for (let y = .15; y < 1; y += .17) { g.beginPath(); g.moveTo(0, y * c.height); g.lineTo(c.width, y * c.height); g.stroke(); } g.drawImage(i, 0, 0, c.width, c.height);
 }
+// La misma foto en negro, para quien todavía no apareció
+export async function silueta(id, c) {
+  await prontuario(id, c); const o = document.createElement('canvas'); o.width = o.height = 160; const g = o.getContext('2d'); g.drawImage(await caras[id], 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0d0d0b'; g.fillRect(0, 0, 160, 160);
+  const d = c.getContext('2d'); d.fillStyle = '#4a4943'; d.fillRect(0, 0, c.width, c.height); d.drawImage(o, 0, 0, c.width, c.height);
+}

@@ -24,6 +24,8 @@ import { results, repTick, instalarResultados } from './resultados.js';
 import { menu, menuOff, silenciar, atraparMenu, instalarMenu } from './menu.js';
 import { pintarCampania, pintarDiaria, turnoDe } from './titulo.js';
 import { tutorial, pendiente, instalarGuia, avisoSinAyuda } from './guia.js';
+import { turnoLibre } from './libre.js';
+import { abrirLibre, vestirPractica } from './librevista.js';
 
 G.ql = Object.hasOwn(QUAL, store.get(KEY + 'q') || '') ? store.get(KEY + 'q') : mobile ? 'baja' : 'media';
 
@@ -47,6 +49,8 @@ function title() {
 async function mkDemo() { const p = await new Person({ model: 'Male_Adult_18', mask: true, walk: 'walk_slow' }).init(); G.demoP = p; p.g.visible = G.ph === 'title'; G.S.scene.add(p.g); }
 async function challenge() { A.init(); $('title').hidden = true; $('res').hidden = true; await cargando(async () => { G.daily = turnoDe(); G.save = G.daily.save; nextUid(); G.cat = 'ver'; await openLevel(G.daily.level); }); plan(); }
 async function play(n) { A.init(); $('title').hidden = true; if (pendiente()) { tutorial(); return; } if (n !== G.save.lv) await casaNueva(n); else { adelanto(); plan(); } }
+async function practica(id) { $('title').hidden = true; await cargando(async () => { G.daily = turnoLibre(id); G.save = G.daily.save; nextUid(); G.cat = 'ver'; await openLevel(G.daily.level); }); plan(); }
+$('bLib').onclick = () => abrirLibre(practica);
 function adelanto() { const S = G.save, L = G.L; if (!S.adv[L.id]) { S.adv[L.id] = 1; S.money += L.budget; } persist(); }
 async function casaNueva(n) { mudanza(G.save); G.save.lv = n; await cargando(() => openLevel(n)); adelanto(); plan(); }
 $('bPlay').onclick = () => play(G.save.lv); $('bCred').onclick = () => { $('cred').hidden = !$('cred').hidden; }; $('bOp').onclick = () => menu('op');
@@ -57,6 +61,7 @@ function plan() {
   $('tName').textContent = L.n; $('tSub').textContent = G.tutor ? 'Tutorial. Paga Nati' : G.daily ? 'Guardia del ' + G.daily.date.slice(8) + '/' + G.daily.date.slice(5, 7) : `Casa ${lugar(L.id)} de ${ORDEN.length}, ${L.sub}`;
   for (const p of V.people) if (p) p.g.visible = false; for (const c of V.cops) c.g.visible = false; for (const v of V.dv.values()) v.obj.visible = true; if (V.pcar) V.pcar.visible = false; for (const m of V.mobs) if (m.g) m.g.visible = false; if (V.holo) V.holo.g.visible = false; for (const b of V.pb || []) b.g.visible = true; V.resetNight(); V.sir = null; W.ops.forEach(o => { o.was = undefined; }); grid.ops.forEach(o => { o.open = o.t === 'arch' || o.t === 'pipe' || o.t === 'stair'; });
   G.cat ||= 'ver'; pestanas(); tarjetas(); intel(); informe(!G.tutor && !!OP.inf && !angosta() && innerHeight >= 760, 1); hud(); A.loop('crickets', .1); for (const k of ['rain', 'wind', 'police', 'heart']) A.loop(k, 0); A.drone(0); S.exK = 1; piso(0); verCapa(''); fly(G.home.p, G.home.t); S.cam.fov = campo(); S.cam.updateProjectionMatrix(); ayuda(); medir(); G.tutor?.alPlan(); avisoSinAyuda();
+  if (G.daily?.libre) vestirPractica();
 }
 G.plan = plan;
 function intel() {

@@ -84,3 +84,7 @@ test('treinta cámaras: mejorar dos cobra dos y deja veintiocho igual', () => {
   assert.equal(presupuesto(S, [3, 9]).total, 180); assert.ok(mejorar(S, [3, 9]).ok); assert.equal(S.money, 20); assert.deepEqual(S.devices.filter(d => d.lv === 2).map(d => d.uid), [3, 9]);
   const antes = JSON.stringify(S); assert.equal(mejorar(S, [1]).motivo, 'plata'); assert.equal(JSON.stringify(S), antes);
 });
+test('limpiar los carteles no falla si habló solo el segundo policía', async () => {
+  const { Etiquetas } = await import('../js/etiquetas.js'), e = new Etiquetas({}, {}); let n = 0; e.voz = []; e.voz[1] = { remove: () => n++ };
+  e.limpiar(); assert.equal(n, 1); assert.deepEqual(e.voz, []);
+});

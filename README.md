@@ -52,6 +52,8 @@ Casi todas se pueden cambiar en el menú. También se juega con el dedo.
 | `foto.js` | Lo que la simulación le muestra al resto |
 | `casas.js`, `amoblar.js`, `botin.js`, `data.js` | Casas, muebles, objetos y equipos |
 | `mejoras.js`, `campania.js`, `daily.js`, `save.js` | Mejoras por equipo, orden de casas, guardia diaria y guardado |
+| `album.js`, `libre.js` y sus vistas | Álbum de ladrones y práctica sin límite de plata |
+| `audio.js`, `musica.js` | Efectos y música según el peligro |
 | `world.js`, `view.js`, `elenco.js`, `stage.js` | Escena y render |
 | `actors.js`, `pose.js`, `poses.js`, `animales.js` | Animación de personas y animales |
 | `main.js` y el resto | Interfaz |
@@ -69,4 +71,4 @@ El ZIP de `dist` es el juego estático listo para subir a cualquier hosting con 
 
 ## Documentación
 
-[Entrega](docs/entrega.md) · [Auditoría](docs/auditoria.md) · [Investigación](docs/investigacion.md) · [Físicas](docs/fisicas.md) · [Animaciones](docs/animaciones.md) · [Inteligencia artificial](docs/inteligencia-artificial.md) · [Interfaz](docs/interfaz.md) · [Mejoras](docs/mejoras.md) · [Economía](docs/economia.md) · [Propiedades](docs/propiedades.md) · [Casa de Mariano](docs/casa-de-mariano.md) · [Rendimiento](docs/rendimiento.md) · [Pruebas](docs/testing.md) · [Licencias](docs/licencias.md) · [Contratos](docs/contratos.md)
+[Entrega](docs/entrega.md) · [Auditoría](docs/auditoria.md) · [Investigación](docs/investigacion.md) · [Físicas](docs/fisicas.md) · [Animaciones](docs/animaciones.md) · [Inteligencia artificial](docs/inteligencia-artificial.md) · [Interfaz](docs/interfaz.md) · [Mejoras](docs/mejoras.md) · [Economía](docs/economia.md) · [Propiedades](docs/propiedades.md) · [Casa de Mariano](docs/casa-de-mariano.md) · [Rendimiento](docs/rendimiento.md) · [Pruebas](docs/testing.md) · [Licencias](docs/licencias.md) · [Contratos](docs/contratos.md) · [Sonido](docs/sonido.md) · [Álbum](docs/album.md) · [Modo libre](docs/modo-libre.md)
