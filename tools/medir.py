@@ -13,6 +13,7 @@ from argparse import ArgumentParser
 from collections import defaultdict
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import gzip
 import json
 import os
 from pathlib import Path
@@ -93,13 +94,15 @@ def main():
     p.add_argument('--t', type=float, default=60)
     p.add_argument('--desglose', action='store_true')
     p.add_argument('--foto')
+    p.add_argument('--lista', type=int, default=0, help='red: muestra los archivos más pesados')
+    p.add_argument('--corto', action='store_true', help='red: solo título y casa 1')
     a = p.parse_args()
     s = servidor(a.raiz)
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/google-chrome'), args=ARGS)
         try:
             if a.modo == 'red':
-                red(b, s)
+                red(b, s, a.lista, (2, 9, 3, 4, 5, 6, 7, 8) if not a.corto else ())
                 return
             pg = abrir(b, s, a.calidad)
             if a.modo == 'memoria':
@@ -124,7 +127,7 @@ def main():
             s.shutdown()
 
 
-def red(b, s):
+def red(b, s, lista=0, casas=(2, 9, 3, 4, 5, 6, 7, 8)):
     """Bytes que viajan hasta el título, hasta la casa 1, al empezar su noche y al pasar por cada casa."""
     ctx = b.new_context(viewport={'width': 1280, 'height': 720}, service_workers='block')
     pg = ctx.new_page()
@@ -132,9 +135,12 @@ def red(b, s):
     pedidos = {}
 
     def anota(r):
+        if not r.url.startswith('http'):
+            return  # las texturas de adentro de un modelo se leen de memoria, no viajan
         u = r.url.split('/', 3)[-1].split('?')[0]
         try:
-            pedidos.setdefault(u, len(r.body()))
+            c = r.body()
+            pedidos.setdefault(u, (len(c), len(gzip.compress(c, 6)) if u.endswith(('.js', '.css', '.html', '')) and not u.startswith('assets') else len(c)))
         except Exception:
             pass
     pg.on('response', anota)
@@ -147,9 +153,10 @@ def red(b, s):
         visto.update(nuevos)
         g = defaultdict(int)
         for u in nuevos:
-            g['/'.join(u.split('/')[:2]) if u.startswith('assets') else (u.split('/')[0] or 'index.html')] += pedidos[u]
+            g['/'.join(u.split('/')[:2]) if u.startswith('assets') else (u.split('/')[0] or 'index.html')] += pedidos[u][0]
         tot = sum(g.values())
-        print(f'{n:28}{tot / 1024:9.0f} KB {len(nuevos):4} archivos  ' + '  '.join(f'{k} {v // 1024}' for k, v in sorted(g.items(), key=lambda x: -x[1])), flush=True)
+        gz = sum(pedidos[u][1] for u in nuevos)
+        print(f'{n:28}{tot / 1024:7.0f} KB  con gzip {gz / 1024:7.0f} KB {len(nuevos):4} archivos  ' + '  '.join(f'{k} {v // 1024}' for k, v in sorted(g.items(), key=lambda x: -x[1])), flush=True)
     pg.goto(f'http://127.0.0.1:{s.server_port}/')
     pg.wait_for_function("window.G?.ph === 'title'")
     corte('hasta el título')
@@ -157,12 +164,15 @@ def red(b, s):
     corte('empezar la casa 1')
     pg.evaluate("async () => { await G.startNight(); }")
     corte('noche de la casa 1')
-    for i in (2, 9, 3, 4, 5, 6, 7, 8):
+    for i in casas:
         pg.evaluate("async i => { G.ph = 'plan'; await G.play(i); }", i)
         corte(f'entrar a la casa {i}')
         pg.evaluate("async () => { G.go = null; await G.startNight(); }")
         corte(f'noche de la casa {i}')
-    print(f'total {sum(pedidos.values()) / 1048576:.2f} MB')
+    print(f'total {sum(v[0] for v in pedidos.values()) / 1048576:.2f} MB')
+    if lista:
+        for u, v in sorted(pedidos.items(), key=lambda x: -x[1][0])[:lista]:
+            print(f'{v[0] / 1024:8.0f} KB  {u}')
     ctx.close()
 
 
