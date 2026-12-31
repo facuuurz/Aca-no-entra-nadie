@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from hashlib import sha256
 
 root = Path(__file__).resolve().parents[1]
-files = [root / name for name in ('index.html','parte.css','creditos.txt','portada.jpg')]
+files = [root / name for name in ('index.html','ui.css','creditos.txt','portada.jpg')]
 for folder in ('assets','vendor','js'):
     files.extend(p for p in (root / folder).rglob('*') if p.is_file())
 out = root / 'dist' / 'guardia.zip'

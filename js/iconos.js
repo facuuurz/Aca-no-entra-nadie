@@ -1,0 +1,26 @@
+// Iconos propios, dibujados sobre una grilla de 24. Trazo con currentColor.
+const P = {
+  ver: '<path d="M3 8.5l12-4 3 6.5-11 4.5z"/><path d="M15 4.8l4-1.3 2 4.4-3.2 2.6"/><path d="M8 15.2v4.3M4 19.5h8"/>',
+  sentir: '<circle cx="12" cy="12" r="2.2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19a10 10 0 0 1 0-14M19.1 5a10 10 0 0 1 0 14"/>',
+  espantar: '<path d="M6 17v-5a6 6 0 0 1 12 0v5"/><path d="M4 20h16v-3H4zM12 2v1.6M3.5 5.5l1.3 1.2M20.5 5.5l-1.3 1.2M12 10v3"/>',
+  trabar: '<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 14.5v2.6"/>',
+  perim: '<path d="M4 21V8l2-3 2 3v13M10 21V8l2-3 2 3v13M16 21V8l2-3 2 3v13M2.5 11.5h19M2.5 17.5h19"/>',
+  vivos: '<ellipse cx="12" cy="16" rx="4.6" ry="3.9"/><circle cx="5.6" cy="11.6" r="1.8"/><circle cx="9.4" cy="7" r="1.9"/><circle cx="14.6" cy="7" r="1.9"/><circle cx="18.4" cy="11.6" r="1.8"/>',
+  energia: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  todo: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+  fav: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.800l5.900-.8z"/>',
+  rec: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.300l3.400 2"/>',
+  mej: '<path d="M12 20V6M6 11.500L12 5.500l6 6M6 19.800h12"/>',
+  luna: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',
+  menu: '<path d="M4 6.500h16M4 12h16M4 17.500h16"/>',
+  candado: '<rect x="5" y="11" width="14" height="9.500" rx="1.500"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/>',
+  abajo: '<path d="M6 9.500l6 6 6-6"/>', lupa: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>',
+  mira: '<circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/>',
+  info: '<path d="M5 4h14v16H5zM8.500 8.500h7M8.500 12h7M8.500 15.500h4"/>',
+  comparar: '<path d="M4 6h7v13H4zM13 6h7v13h-7zM12 3.500v17"/>',
+  parlante: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+  mudo: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.500l5 5M20.500 9.500l-5 5"/>',
+  cruz: '<path d="M6 6l12 12M18 6L6 18"/>', alerta: '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.2"/>', ojo: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
+  volver: '<path d="M9 7L4 12l5 5M4.500 12H15a5 5 0 0 1 0 10"/>', rehacer: '<path d="M15 7l5 5-5 5M19.500 12H9a5 5 0 0 0 0 10"/>',
+};
+export const ico = (k, c = '') => `<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[k] || ''}</svg>`;
