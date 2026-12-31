@@ -16,6 +16,8 @@ node tools/masiva.mjs 10
 | `anim.test.mjs` | Patinaje de pies, esqueleto, esposado, patas del perro |
 | `ui.test.mjs` | Carteles de miedo, colocación sin encimarse, filtros |
 | `guardia.test.mjs` | Guardado, migración, guardia diaria, historial |
+| `sonido.test.mjs` | Capas de música, apagado solo y juego sin permiso de sonido |
+| `album.test.mjs`, `libre.test.mjs` | Figuritas, partidas viejas y práctica aislada de la campaña |
 | `browser.py` | Juego real: comprar, treinta cámaras, mover, deshacer, noche, repetición, diaria |
 
 La CI corre todo menos la simulación masiva, que tarda unos ocho minutos.
