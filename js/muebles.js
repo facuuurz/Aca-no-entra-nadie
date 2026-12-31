@@ -1,9 +1,17 @@
 // Huella física de cada mueble. La misma medida sirve para caminar, colocar y auditar las casas.
 import { MED } from './huellas.js';
+import { OBJETOS } from './propios.js';
 // Modelos hechos por código: [x0, x1, z0, z1, y0, y1] en metros, frente hacia +z.
 export const PROPIOS = {
-  mesada: [-.301, .301, -.31, .3, 0, .9], cajonera: [-.301, .301, -.31, .3, 0, .9], pileta: [-.301, .301, -.31, .3, 0, .9],
-  heladera: [-.35, .35, -.32, .36, 0, 1.82], television_flat: [-.675, .675, -.12, .12, 0, .89],
+  mesada: [-.301, .301, -.31, .3, 0, .9], mesada_libre: [-.301, .301, -.31, .3, 0, .9], cajonera: [-.301, .301, -.31, .3, 0, .9], pileta: [-.301, .301, -.31, .3, 0, .9],
+  heladera: [-.35, .35, -.32, .36, 0, 1.82], television_flat: [-.675, .675, -.12, .12, 0, .89], ...OBJETOS,
+};
+// Alturas donde se puede apoyar algo, de la más cómoda a la más rara.
+export const APOYO = {
+  drawer_cabinet: [1.13, 1.45, 1.76], modern_wooden_cabinet: [.68], wooden_bookshelf_worn: [.96, 1.28, 1.66, .67, .39], metal_office_desk: [.787], WoodenTable_01: [.549],
+  modern_coffee_table_01: [.39], mesada: [.896], mesada_libre: [.896], cajonera: [.896], heladera: [1.82], electric_stove: [.859], outdoor_table_chair_set_01: [.73], cardboard_box_01: [.3],
+  GothicBed_01: [.45], estanteria: [.9925, .5625, 1.4225, .1325, 1.8425], biblioteca_llena: [1.995], mueble_tv: [.5], mesa_luz: [.525], escritorio: [.7525], mesa_comedor: [.75], mesa_familiar: [.7525],
+  mesa_cocina: [.7525], banco: [.4575], pedestal: [.93], vitrina: [.792], lavarropas: [.86], cama_simple: [.49],
 };
 export const medida = m => PROPIOS[m] || MED[m] || [-.2, .2, -.2, .2, 0, .4];
 // Lo que se cuelga, se apoya sobre otro mueble o se puede pisar no frena a nadie.
