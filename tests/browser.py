@@ -48,11 +48,15 @@ def test(page, url, shots):
     phase('plan', '#bGo')
     page.evaluate("G.tick(1.7)")
     capture('plan')
+    if os.environ.get('WARM_PROFILE'):
+        page.evaluate('window.warmProfile=true')
     print('Perfil plan',page.evaluate('''() => {
         const renderer=G.S.r, info=renderer.info;
         const auto=info.autoReset;
         info.autoReset=false;
         const rows=[];
+        // Al medir cuadros estables se dejan pasar los cambios de sombras.
+        if (window.warmProfile) for(let j=0;j<9;j++) G.tick(.016);
         for(let i=0;i<4;i++) {
             info.reset();
             const start=performance.now();
