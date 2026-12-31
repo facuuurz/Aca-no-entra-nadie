@@ -5,9 +5,9 @@ const S = Math.sin, abs = Math.abs;
 // Rasgos por ladrón: marcha y carrera base, reposo, encorvado, hombros, vaivén, codos abiertos, flexión, cabeza y nervio.
 const R = (marcha, corre, reposo, o = {}) => ({ marcha, corre, reposo, enc: 0, hom: 0, vai: 0, codo: 0, flex: 0, cab: 0, ner: 0, reb: 0, ...o });
 export const RASGO = {
-  cacho: R('walk_funny', 'run_funny', 'idle_scratch', { enc: .12, vai: .09, hom: .1, cab: .1, ner: .5, flex: .02 }),
-  pocho: R('walk_slow', 'run_funny', 'idle_dust', { enc: -.06, vai: .13, hom: .14, codo: .22, reb: .03 }),
-  melli: R('walk_cool', 'run_funny', 'idle_nervous', { enc: .04, vai: .07, hom: .2, ner: .7 }),
+  cacho: R('walk_funny', 'run_funny', 'idle_scratch', { enc: .14, vai: .15, hom: .2, cab: .1, ner: .5, flex: .02 }),
+  pocho: R('walk_slow', 'run_funny', 'idle_dust', { enc: -.06, vai: .19, hom: .22, codo: .22, reb: .03 }),
+  melli: R('walk_cool', 'run_funny', 'idle_nervous', { enc: .04, vai: .1, hom: .32, ner: .7 }),
   chuly: R('walk_stroll', 'run_slow', 'idle_nervous', { enc: .16, flex: .06, codo: .1, cab: -.08, ner: .3 }),
   tito: R('walk_fast', 'run_neutral', 'idle_breathe', { enc: .05, reb: .025, hom: .06, flex: .03 }),
   volta: R('walk_neutral', 'run_neutral', 'idle_dust', { enc: -.02, codo: .08 }),
