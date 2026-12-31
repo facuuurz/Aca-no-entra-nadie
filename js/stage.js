@@ -6,6 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Sombras } from './sombras.js';
 import { N8AOPass } from '../vendor/N8AO.js';
 const V = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const HASH = 'float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}';
@@ -15,7 +16,7 @@ export const QUAL = { alta: { dpr: 1.5, ao: 1, grass: 34000, inner: 3, shadow: 2
 export class Stage {
   constructor(canvas, ql) {
     this.Q = { ...QUAL[ql] }; this.ql = ql; const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = 1.25; r.info.autoReset = true;
-    const s = this.scene = new T.Scene(); s.fog = new T.FogExp2('#b98d78', .006); this.cam = new T.PerspectiveCamera(42, 1, .12, 260); this.cam.position.set(14, 10, 20); this.cctvCam = new T.PerspectiveCamera(70, 16 / 9, .08, 120); this.active = this.cam;
+    const s = this.scene = new T.Scene(); this.sombras = new Sombras(r, s); s.fog = new T.FogExp2('#b98d78', .006); this.cam = new T.PerspectiveCamera(42, 1, .12, 260); this.cam.position.set(14, 10, 20); this.cctvCam = new T.PerspectiveCamera(70, 16 / 9, .08, 120); this.active = this.cam;
     const c = this.ctl = new OrbitControls(this.cam, canvas); c.enableDamping = true; c.dampingFactor = .08; c.maxPolarAngle = 1.45; c.minDistance = 4; c.maxDistance = 46; c.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.PAN }; c.screenSpacePanning = false; c.zoomToCursor = true;
     const d = this.sun = new T.DirectionalLight('#fff', 3); d.castShadow = true; d.shadow.mapSize.set(this.Q.shadow, this.Q.shadow); const sc = d.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 90; d.shadow.bias = -.0004; d.shadow.normalBias = .035; s.add(d, d.target);
     this.hemi = new T.HemisphereLight('#cfd8ff', '#5a5040', .5); s.add(this.hemi);
