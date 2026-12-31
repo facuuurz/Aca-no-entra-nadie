@@ -102,3 +102,29 @@ test('historial diario: mejor puntaje, intentos, racha y datos rotos',()=>{
   assert.equal(registro(storage,'2026-12-24').racha,0);
   storage.setItem('acanoentranadie1d','{'); assert.deepEqual(registro(storage).hist,[]);
 });
+import {mejorar,mudanza,nuevo,vender,presupuesto,desgaste} from '../js/mejoras.js';
+import {DEV} from '../js/data.js';
+import {libre,ORDEN} from '../js/campania.js';
+const camara=uid=>({uid,t:'cam_wifi',x:1,z:3.1,r:0,wr:0});
+test('una partida de la versión 2 conserva lo que pagó y no regala plata',()=>{
+  const s=decode(JSON.stringify({version:2,lv:3,max:5,money:500,devices:[camara(1),camara(2)],tech:{cam_wifi:2,luz:3}}));
+  assert.deepEqual(s.devices.map(d=>d.lv),[2,2]);
+  assert.equal(nuevo(s,'luz',9).lv,3);
+  assert.equal(mudanza(s),2*DEV.cam_wifi.p);
+  assert.ok(libre(s,5) && libre(s,9) && !libre(s,6));
+  assert.deepEqual(decode(JSON.stringify(s)),s);
+  assert.equal(ORDEN[2],9);
+});
+test('treinta cámaras: mejoran dos, se cobra por dos y vender devuelve lo invertido',()=>{
+  const s=decode(JSON.stringify({version:3,lv:1,max:1,money:200,devices:Array.from({length:30},(_,i)=>camara(i+1))}));
+  assert.equal(presupuesto(s,[4,9]).total,180);
+  assert.ok(mejorar(s,[4,9]).ok);
+  assert.equal(s.money,20);
+  const v=decode(JSON.stringify(s));
+  assert.deepEqual(v.devices.filter(d=>d.lv===2).map(d=>d.uid),[4,9]);
+  assert.equal(mejorar(v,[1]).motivo,'plata');
+  assert.equal(v.money,20);
+  assert.equal(vender(v,4),DEV.cam_wifi.p+90);
+  v.nerf.cam_wifi=1;
+  assert.equal(desgaste(v,'cam_wifi',1),1); assert.equal(desgaste(v,'cam_wifi',2),0);
+});
