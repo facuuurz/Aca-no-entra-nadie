@@ -155,7 +155,7 @@ export class Sim {
   costs(th) {
     const g = this.g, risk = this.riskMap(th), car = th.tier === 3 ? 1.4 : th.tier === 1 ? .25 : .9; const cl1 = this.climbT(-1, th) * 1.15, cl2 = this.climbT(-2, th) * 1.15, cl3 = this.climbT(-3, th) * 1.15, cl4 = this.climbT(-4, th) * 1.4, pesado = this.carga(th) === 2;
     const ce = e => e === -1 ? cl1 : e === -2 ? cl2 : e === -3 ? cl3 : e === -4 ? cl4 : e >= 10 ? (g.ops[e - 10].open ? g.ops[e - 10].t === 'window' ? pesado ? 3 : 1.4 : 0 : this.opTime(g.ops[e - 10], th) * th.noise[e - 10] * 1.1 + .5) : 0;
-    const cc = c => (g.block[c] ? 60 : 1) / th.sp + risk[c] * car; const tr = th.perk.includes('trepa'); return [ce, cc, (p, up) => { const o = p.o; if (pesado && (p.k === 'pipe' || !o.open)) return up ? 1e7 : 60; if (p.k === 'pipe') return up ? this.pipeT(o, th) * (tr ? .5 : .9) * (th.noise[o.i] || 1) : 2.6; if (!tr) return th.flee && !up && o.open ? 4 : INF; return up ? (o.open ? 2 : 2 + this.opTime(o, th) * .5 * th.noise[o.i]) : 3; }];
+    const cc = c => (g.block[c] ? 60 : 1) / th.sp + risk[c] * car; const tr = th.perk.includes('trepa'); return [ce, cc, (p, up) => { const o = p.o; if (pesado && (p.k === 'pipe' || !o.open)) return up ? 1e7 : 60; if (p.k === 'pipe') return up ? this.pipeT(o, th) * (tr ? .5 : .9) * (th.noise[o.i] || 1) : 2.6; if (!tr) return th.flee && !up && o.open ? 4 : INF; return up ? (o.open ? 2 : 5 + this.opTime(o, th) * .8 * th.noise[o.i]) : 3; }];
   }
   // El plano se conoce. Las defensas se descubren al verlas, nunca por consultar
   // el estado remoto de un equipo. La memoria guarda su orientación observada.

@@ -74,8 +74,10 @@ export const ladron = {
   cruce(th, pc, c) {
     const g = this.g, [tx, tz] = g.pos(c), [px, pz] = g.pos(pc), pt = g.port(pc, c); th.sv = 0; th.vx = th.vz = 0;
     if (pt?.k === 'sky') {
-      const sky = pt.o, inn = sky.inc === c; th.st = 'trepa'; th.sky = sky; th.prog = 0; th.need = inn ? (sky.open ? 4 : 4 + this.opTime(sky, th, true)) : 4; [th.fx, th.fz] = [th.x, th.z]; [th.tx, th.tz] = [tx, tz];
-      if (inn && !sky.open) { sky.open = true; this.ver++; this.say('sky', th.n + ' va por el techo', { th, bad: 1 }); for (const d of sky.devs) if (d.ok && (d.t === 'magnetico' || d.t === 'vibracion')) this.trip(d, th); } th.x0up = g.up(th.x) ? 1 : 0; return;
+      const sky = pt.o, inn = sky.inc === c; th.st = 'trepa'; th.sky = sky; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; [th.tx, th.tz] = [tx, tz]; th.x0up = g.up(th.x) ? 1 : 0; this.say('sky', th.n + (inn ? ' va por el techo' : ' escapa por el techo'), { th, bad: inn });
+      // Pared, techo, claraboya y caída: cada tramo dura lo que corresponde a su largo
+      const camino = Math.max(.3, (Math.hypot(g.rx(tx) - g.rx(th.x), tz - th.z) - .7) / (th.flee ? 2.4 : 1.5)), sube = th.perk.includes('trepa') ? 1.9 : 3; th.sk = sky.drop ? null : inn ? [sube, camino, sky.open ? .2 : this.opTime(sky, th, true), .75] : [1.7, camino, 0, 1.6];
+      th.need = th.sk ? th.sk.reduce((a, b) => a + b, 0) : inn ? (sky.open ? 2.6 : 2.6 + this.opTime(sky, th, true)) : 3; return;
     }
     if (pt) {
       const up = pt.a === pc ? 1 : 0; th.st = 'sube'; th.pt = pt; th.ptu = up; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; const lento = this.carga(th) === 2 ? 1.5 : 1; th.need = pt.k === 'stair' ? 3.1 * lento / Math.min(1.7, th.sp * (th.flee ? 1.7 : 1)) : up ? this.pipeT(pt.o, th) : th.flee ? 1.1 : 2.4;
@@ -110,11 +112,25 @@ export const ladron = {
   trepar(th, dt) {
     const g = this.g; th.prog += dt; const k = Math.min(1, th.prog / th.need), sm = (a, b) => suave((k - a) / (b - a)), x0 = th.x, z0 = th.z; th.act = th.st === 'salta' ? '' : 'trepa'; if (!th.sky) mirar(th, th.r1, dt);
     if (th.st === 'salta') { const m = suave(k); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.y = Math.sin(Math.PI * k) ** .8 * th.alto; th.anim = 'salta'; }
-    else if (th.sky?.drop) { [th.x, th.z, th.y] = g.trav({ o: th.sky, k: 'drop' }, k, th.x0up ? 0 : 1); th.anim = th.x0up ? 'baja' : 'trepa'; }
-    else if (th.sky) { th.y = Math.sin(k * Math.PI) * 3.6; th.x = th.fx + (th.tx - th.fx) * k; th.z = th.fz + (th.tz - th.fz) * k; th.anim = k < .5 ? 'trepa' : 'baja'; }
+    else if (th.sky?.drop) { const q = th.sky.open || th.x0up === 0 ? 0 : 1; if (q) { th.anim = 'palanca'; th.act = 'fuerza'; if (th.prog > th.need - 2.6) this.abreClaraboya(th); } else { const u = suave((th.prog - th.need + 2.6) / 2.6); [th.x, th.z, th.y] = g.trav({ o: th.sky, k: 'drop' }, u, th.x0up ? 0 : 1); if (u < .25) { const w = u * 4; th.x = th.fx + (th.x - th.fx) * (Math.abs(th.x - th.fx) < 5 ? w : 1); th.z = th.fz + (th.z - th.fz) * w; } if (u > .75) { const w = (u - .75) * 4, fx = Math.abs(th.x - th.tx) < 5; if (fx) th.x += (th.tx - th.x) * w; th.z += (th.tz - th.z) * w; } th.anim = th.x0up ? 'baja' : 'trepa'; } }
+    else if (th.sky) {
+      const [a, b, c, d] = th.sk, inn = !g.up(th.fx) && g.room[g.cell(th.fx, th.fz)] < 0, X0 = g.rx(th.fx), X1 = g.rx(th.tx), D = Math.hypot(X1 - X0, th.tz - th.fz) || 1, borde = .7 / D, t = th.prog; let u, y;
+      const alto = q => this.techo(X0 + (X1 - X0) * q, th.fz + (th.tz - th.fz) * q);
+      if (t < a) { const q = t / a; u = inn ? borde * suave((q - .6) / .4) : 0; y = inn ? alto(borde) * suave(q) : g.fy(th.fx) + (alto(0) - g.fy(th.fx)) * suave(q); th.anim = 'trepa'; }
+      else if (t < a + b) { const q = (t - a) / b; u = inn ? borde + (1 - borde) * q : (1 - borde) * q; y = alto(u); th.anim = th.flee ? 'corre' : 'sigilo'; th.r1 = Math.atan2(X1 - X0, th.tz - th.fz); mirar(th, th.r1, dt); }
+      else if (t < a + b + c) { u = 1; y = alto(1); th.anim = 'palanca'; th.act = 'fuerza'; }
+      else { const q = Math.min(1, (t - a - b - c) / d); if (inn) { this.abreClaraboya(th); u = 1; const h0 = alto(1), h1 = g.fy(th.tx); y = Math.max(h1, h0 - .5 * 9.81 * (q * d) ** 2); th.anim = q < .9 ? 'baja' : 'levanta'; } else { u = 1 - borde * (1 - suave(q * 3)); y = alto(1 - borde) * (1 - suave(q)); th.anim = 'baja'; } }
+      const x = X0 + (X1 - X0) * u; th.z = th.fz + (th.tz - th.fz) * u; const arriba = g.up(inn ? th.tx : th.fx) && (inn ? t > a + b + c : t < a); th.x = arriba ? x + g.off : x; th.y = y - g.fy(th.x);
+    }
     else { th.y = (sm(0, .42) - sm(.62, 1)) * ({ medianera: 1.55, muro: 2, reja: 1.4, cerco: .8 }[this.L.fence] || 1.4); const m = sm(.36, .68); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.anim = k < .5 ? 'trepa' : 'baja'; }
     th.v = Math.hypot(th.x - x0, th.z - z0) / dt; if (th.v > 9) th.v = 0;
     if (k < 1) return; th.y = 0; th.st = 'anda'; [th.x, th.z] = [th.tx, th.tz]; th.sky = null; th.cl = 0; th.pi++; th.tx = th.tz = null; this.risk = null; if (th.fl2) { const r = th.fl2; th.fl2 = 0; this.flee(th, r); }
+  },
+  abreClaraboya(th) { const o = th.sky; if (o.open) return; o.open = true; this.ver++; this.say('open', this.opName(o.i) + ' forzada', { th, o, bad: 1 }); for (const d of o.devs) if (d.ok && (d.t === 'magnetico' || d.t === 'vibracion')) this.trip(d, th); },
+  // Altura del techo en un punto, con la misma pendiente que dibuja la casa
+  techo(x, z) {
+    const g = this.g, st = this.L.style; let B = null; for (const up of g.off ? [1, 0] : [0]) { const R = this.L.rooms.filter(r => !!r.up === !!up), o = up ? g.off : 0, b = [Math.min(...R.map(r => r.x)) - o, Math.max(...R.map(r => r.x + r.w)) - o, Math.min(...R.map(r => r.z)), Math.max(...R.map(r => r.z + r.d)), up ? FH : 0]; if (x > b[0] - .6 && x < b[1] + .6 && z > b[2] - .6 && z < b[3] + .6) { B = b; break; } }
+    if (!B) return 2.9; if (st.roof === 'flat') return B[4] + 2.99; return B[4] + 2.81 + Math.max(0, Math.min(x - B[0] + .55, B[1] + .55 - x, z - B[2] + .55, B[3] + .55 - z)) * (st.roof === 'grey' ? .62 : .46);
   },
   // Escalera o caño. Entra y sale del trazado sin saltos.
   sube(th, dt) {
