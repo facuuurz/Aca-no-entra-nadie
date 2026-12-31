@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, Grid } from '../js/sim.js';
 import { DEV, LEVELS } from '../js/data.js';
+import { ORDEN, casa } from '../js/campania.js';
+import { mejorar, mudanza, proxima, desgaste } from '../js/mejoras.js';
 
 // El jugador puede vender sin pérdida antes de volver a instalar.
 function prepare(level, save) {
@@ -9,19 +11,14 @@ function prepare(level, save) {
   const devices = save.devices = [];
   function buy(t, pos = {}) {
     const d = DEV[t];
-    if (d.u > level.id || d.p > save.money) return;
+    if (d.u > (level.eq ?? level.id) || d.p > save.money) return;
     assert.ok(!d.max || devices.filter(x => x.t === t).length < d.max);
     devices.push({ t, uid: devices.length + 1, ups: true, ...pos });
     save.money -= d.p;
   }
+  // Mejora de a uno, en el orden en que se instalaron, mientras alcance.
   function upgrade(t) {
-    const lv = save.tech[t] || 1;
-    if (!devices.some(d => d.t === t) || lv >= 3) return;
-    const price = DEV[t].up[lv - 1][1];
-    if (price > save.money) return;
-    save.money -= price;
-    save.tech[t] = lv + 1;
-    if (save.nerf[t]) save.nerf[t]--;
+    for (const d of devices.filter(d => d.t === t)) if (proxima(d) && proxima(d).precio <= save.money) mejorar(save, [d.uid]);
   }
   const front = grid.ops.find(o => o.ext && o.nz > 0 && !o.up && o.t === 'door');
   const wall = dx => {
@@ -72,21 +69,21 @@ function defend(level, save, seed, interval) {
 
 function settle(save, level, result) {
   const installed = new Set(save.devices.map(d => d.t));
-  save.money += result.pay + save.devices.reduce((sum, d) => sum + DEV[d.t].p, 0);
+  mudanza(save); save.money += result.pay;
   if (!result.win) return;
   const scores = Object.entries(result.contrib).filter(([t]) => DEV[t]);
   for (const [t, amount] of scores) save.used[t] = (save.used[t] || 0) + amount;
-  if (level.id === LEVELS.length) return;
+  if (level.id === ORDEN.at(-1)) return;
   const top = scores.filter(([t]) => installed.has(t) && (save.nerf[t] || 0) < 2)
-    .sort((a, b) => b[1] - a[1]).slice(0, level.id >= 4 ? 2 : 1);
+    .sort((a, b) => b[1] - a[1]).slice(0, (level.dif ?? level.id) >= 4 ? 2 : 1);
   for (const [t] of top) save.nerf[t] = (save.nerf[t] || 0) + 1;
 }
 
 test('campaña sin repetir victorias, con compras, mejoras y adaptación de la banda', () => {
   for (const [seed, interval] of [[1, 1], [2, 1], [3, 1], [1, 5], [2, 5], [3, 5]]) {
-    const save = { tech: {}, used: {}, nerf: {}, money: 0, protocol: 'manual' };
+    const save = { devices: [], used: {}, nerf: {}, money: 0, protocol: 'manual' };
     let nights = 0;
-    for (const level of LEVELS) {
+    for (const level of ORDEN.map(casa)) {
       save.money += level.budget;
       let result;
       for (let attempt = 1; attempt <= 8; attempt++) {
@@ -105,7 +102,7 @@ test('campaña sin repetir victorias, con compras, mejoras y adaptación de la b
 
 test('un principiante puede recuperarse después de perder la primera noche sin actuar', () => {
   const level = LEVELS[0];
-  const save = { tech: {}, used: {}, nerf: {}, money: level.budget, protocol: 'manual' };
+  const save = { devices: [], used: {}, nerf: {}, money: level.budget, protocol: 'manual' };
   prepare(level, save);
   assert.equal(save.money, 0);
   const loss = defend(level, save, 1, 0);
