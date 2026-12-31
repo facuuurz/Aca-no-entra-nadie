@@ -1,6 +1,6 @@
 // Amanecer: resultado, análisis de la defensa, repetición y clip.
 import { DEV, LEVELS, TIPS } from './data.js';
-import { $, G, KEY, esc, fmt, plural, persist } from './comun.js';
+import { $, G, KEY, esc, fmt, plural, persist, consejo } from './comun.js';
 import { nivel, invertido, mudanza } from './mejoras.js';
 import { siguiente, lugar } from './campania.js';
 import { award } from './guardia.js';
@@ -8,7 +8,7 @@ import { showPart, upperFrame } from './parte.js';
 import { mezcla } from './foto.js';
 import { lugarDe, NOMBRE } from './cobertura.js';
 import { prontuario } from './miniaturas.js';
-import { anotar, puntos } from './titulo.js';
+import { anotar, puntos, cumplidos } from './titulo.js';
 import { A } from './audio.js';
 import { camFull, clock, limpiarNoche } from './noche.js';
 
@@ -18,7 +18,7 @@ export function analizar(sim, agarrados, incidentes) {
   const costo = sim.dev.reduce((a, d) => a + DEV[d.t].p + invertido(d), 0), salvado = sim.total - r.stolen, miedo = sim.th.map(t => ({ n: t.n, m: Object.values(t.by || {}).reduce((a, v) => a + v, 0), f: Math.min(100, Math.round(t.fear)) }));
   const tipo = {}; for (const d of sim.dev) { const q = tipo[d.t] ||= { t: d.t, n: 0, c: 0, a: 0 }; q.n++; q.c += d.st?.c || 0; q.a += d.st?.a || 0; } if (!sim.dev.some(d => d.st)) for (const [t, c] of Object.entries(r.contrib)) if (tipo[t]) tipo[t].c = c;
   const rank = Object.values(tipo).filter(q => q.c > .5).sort((a, b) => b.c - a.c), ojos = q => DEV[q.t].cam || DEV[q.t].sens, quietos = sim.dev.some(d => d.st) ? sim.dev.filter(d => (DEV[d.t].cam || DEV[d.t].sens) && !d.st?.a && !(d.st?.c > 0)) : Object.values(tipo).filter(q => ojos(q) && !(q.c > 0)).flatMap(q => sim.dev.filter(d => d.t === q.t));
-  return { robado, recup, costo, salvado, miedo, total: miedo.reduce((a, m) => a + m.m, 0), rank, quietos, rinde: costo ? salvado / costo * 100 : 0 };
+  return { robado, recup, costo, salvado, miedo, total: r.miedo ?? miedo.reduce((a, m) => a + m.m, 0), rank, quietos, rinde: costo ? salvado / costo * 100 : 0 };
 }
 export function consejos(sim, q, L) {
   const o = [], abiertas = {}; for (const e of sim.bitacora || []) abiertas[e] = (abiertas[e] || 0) + 1; const peor = Object.entries(abiertas).sort((a, b) => b[1] - a[1])[0], tiene = t => sim.dev.some(d => d.t === t);
@@ -29,7 +29,7 @@ export function consejos(sim, q, L) {
   if (!o.length) o.push('Defensa redonda. Probá gastar menos y repetí la noche.'); return o.slice(0, 3);
 }
 export function results() {
-  if (G.ph !== 'night' || !G.sim?.over) return; const { S, L } = G, s = G.sim, r = s.result, Sv = G.save; S.cam.clearViewOffset(); S.torch.forEach(t => t.intensity = 0); for (const i of ['der', 'intel', 'night', 'hint', 'pClock', 'top']) $(i).hidden = true; G.ph = 'res'; $('ban').innerHTML = ''; camFull(false); for (const k of ['police', 'rain', 'heart']) A.loop(k, 0); A.drone(0); S.grade.uniforms.pulse.value = 0; limpiarNoche(); G.fr = null;
+  if (G.ph !== 'night' || !G.sim?.over) return; const { S, L } = G, s = G.sim, r = s.result, Sv = G.save; S.cam.clearViewOffset(); S.torch.forEach(t => t.intensity = 0); for (const i of ['der', 'intel', 'night', 'hint', 'pClock', 'top']) $(i).hidden = true; G.ph = 'res'; $('ban').innerHTML = ''; camFull(false); for (const k of ['police', 'rain', 'heart']) A.loop(k, 0); A.drone(0); S.grade.uniforms.pulse.value = 0; limpiarNoche(); consejo(''); G.fr = null;
   const ops = G.incidents.filter(e => e.k === 'open' && e.op != null).map(e => e.op); s.bitacora = ops; let learned = '', premio = null;
   if (G.daily) { if (r.win) A.ok(); else A.play('laugh', .8); premio = anotar(G.daily, s, Sv.money); }
   else {
@@ -39,12 +39,12 @@ export function results() {
       if (first && siguiente(L.id)) { const top = Object.entries(r.contrib).filter(([t]) => DEV[t] && (Sv.nerf[t] || 0) < 2 && s.dev.some(d => d.t === t)).sort((a, b) => b[1] - a[1]).slice(0, (L.dif ?? L.id) >= 4 ? 2 : 1).map(x => x[0]); for (const t of top) Sv.nerf[t] = (Sv.nerf[t] || 0) + 1; if (top.length) learned = 'La banda aprendió: ya le tomaron la mano a ' + top.map(t => DEV[t].n.toLowerCase()).join(' y ') + '. Rinde 25 % menos en los equipos que no mejores.'; }
     } else A.play('laugh', .8);
   }
-  const earned = G.daily ? (premio?.nuevas || []) : award(Sv, s); if (learned) Sv.learned = learned; persist(); pintar(s, r, learned, earned, premio); startReplay();
+  const earned = G.daily ? [] : award(Sv, s); if (learned) Sv.learned = learned; persist(); pintar(s, r, learned, earned, premio); startReplay();
 }
-function pintar(s, r, learned, earned) {
+function pintar(s, r, learned, earned, premio) {
   const { L, save: Sv } = G, q = analizar(s, G.agarrados, G.incidents), cupo = Math.floor(L.waves.length / 6), fin = !G.daily && r.win && !siguiente(L.id), out = { detenido: ['DETENIDO', 'var(--b)'], espantado: ['HUYÓ', 'var(--g)'], disuadido: ['NI ENTRÓ', 'var(--g)'], robo: ['ROBÓ', '#ff6a5e'] }, H = fin ? 'Ganaste el juego' : ['Te vaciaron la casa', 'Sobreviviste', 'Casi perfecto', 'Acá no entró nadie'][r.stars], tp = TIPS[(L.id + r.stars * 3) % TIPS.length], mx = q.rank[0]?.c || 1, est = (on, t) => `<div class="${on ? 'on' : ''}"><b>${on ? '★' : '☆'}</b>${t}</div>`, nom = l => l.map(x => esc(x.n)).join(', ');
   $('res').innerHTML = `<h2 style="color:${r.win ? 'var(--y)' : '#ff6a5e'}">${H}</h2><div class="stars">${est(r.stars > 0, 'La casa aguantó')}${est(r.win && !r.stolen, 'No robaron nada')}${est(r.win && r.entered <= cupo, cupo ? 'Entró como mucho ' + cupo : 'No entró nadie')}</div>${earned.length ? `<div class="lrn">Nuevas medallas: ${earned.map(e => esc(e.n || e)).join(', ')}</div>` : ''}
-  <table class="num"><tr><td>Se llevaron</td><td>${r.stolen ? '−' + fmt(r.stolen) : 'nada'}</td></tr>${q.recup.length ? `<tr><td>Recuperaste ${nom(q.recup)}</td><td>${fmt(q.recup.reduce((a, l) => a + l.v, 0))}</td></tr>` : ''}<tr><td>Quedó a salvo</td><td>${fmt(q.salvado)}</td></tr>${G.daily ? '' : `<tr><td>Por detenidos y espantados</td><td>${fmt(r.pay && s.stat.pay)}</td></tr>`}${r.false911 ? `<tr><td>Falsas alarmas al 911</td><td>${r.false911}</td></tr>` : ''}<tr><td><b>${G.daily ? 'Puntos del día' : 'Cobrás'}</b></td><td class="cobro">${G.daily ? puntos(s, Sv.money, G.daily) : fmt(r.pay)}</td></tr></table>${q.robado.length ? `<p class="nota">Se fueron con: ${nom(q.robado)}.</p>` : ''}${learned ? `<div class="lrn">${esc(learned)}</div>` : ''}
+  <table class="num"><tr><td>Se llevaron</td><td>${r.stolen ? '−' + fmt(r.stolen) : 'nada'}</td></tr>${q.recup.length ? `<tr><td>Recuperaste ${nom(q.recup)}</td><td>${fmt(q.recup.reduce((a, l) => a + l.v, 0))}</td></tr>` : ''}<tr><td>Quedó a salvo</td><td>${fmt(q.salvado)}</td></tr>${G.daily ? cumplidos(G.daily, s, Sv.money).map(o => `<tr><td>Medalla: ${esc(o.n.toLowerCase())}</td><td>+100</td></tr>`).join('') : `<tr><td>Por detenidos y espantados</td><td>${fmt(r.pay && s.stat.pay)}</td></tr>`}${r.false911 ? `<tr><td>Falsas alarmas al 911</td><td>${r.false911}</td></tr>` : ''}<tr><td><b>${G.daily ? 'Puntos del día' : 'Cobrás'}</b></td><td class="cobro">${G.daily ? puntos(s, Sv.money, G.daily) : fmt(r.pay)}</td></tr></table>${premio ? `<div class="lrn">${premio.record ? premio.antes ? `Nueva marca de hoy: antes tenías ${premio.antes}.` : 'Primera marca de hoy.' : premio.antes ? `Tu marca de hoy sigue en ${premio.antes}.` : 'Todavía no sumaste puntos hoy.'}${premio.racha ? ` Racha: ${plural(premio.racha, 'día', 'días')}.` : ''}</div>` : ''}${q.robado.length ? `<p class="nota">Se fueron con: ${nom(q.robado)}.</p>` : ''}${learned ? `<div class="lrn">${esc(learned)}</div>` : ''}
   <div class="bs">${!G.daily && r.win && !fin ? '<button class="btn" data-a="next">Siguiente casa</button>' : ''}${G.daily ? '<button class="btn sec" data-a="home">Volver al inicio</button>' : ''}<button class="btn ${r.win && !G.daily ? 'sec' : ''}" data-a="again">${G.daily ? 'Reiniciar desafío' : r.win ? 'Repetir esta noche' : 'Reforzar y reintentar'}</button><button class="btn sec" data-a="clip">Guardar clip</button><button class="btn sec" data-a="copy">Copiar para compartir</button></div>
   <section><h3>Para la próxima</h3><ul>${consejos(s, q, L).map(c => `<li>${esc(c)}</li>`).join('')}</ul></section><div id="mug">${s.th.map(t => { const o = out[t.end] || ['SE FUE', '#b4b1a6']; return `<div><canvas width="160" height="160" data-m="${t.id}"></canvas><em style="color:${o[1]}">${o[0]}</em>${esc(t.n)}${t.end === 'detenido' ? `<q>«${esc(t.T.ex)}»</q>` : ''}</div>`; }).join('')}</div>
   <section><h3>Tu defensa</h3><table class="num"><tr><td>Costó</td><td>${fmt(q.costo)}</td></tr><tr><td>Salvó por cada $100 invertidos</td><td>${q.costo ? fmt(q.rinde) : '–'}</td></tr><tr><td>Miedo que metió</td><td>${Math.round(q.total)}</td></tr><tr><td>Mejor combo contra un ladrón</td><td>x${Math.max(1, r.combo)}</td></tr></table>${q.rank.length ? `<div class="rank" style="margin-top:12px">${q.rank.slice(0, 5).map(x => `<div><span>${esc(DEV[x.t].n)}${x.n > 1 ? ' x' + x.n : ''}</span><b class="num">${Math.round(x.c)}</b><u><i style="width:${x.c / mx * 100}%"></i></u></div>`).join('')}</div>` : ''}${q.quietos.length ? `<p class="rank no" style="margin-top:10px">No detectaron a nadie: ${[...new Set(q.quietos.map(d => DEV[d.t].n.toLowerCase()))].join(', ')}.</p>` : ''}</section><div class="tip">${esc(tp[0])} <b>${esc(tp[1])}</b></div>`;

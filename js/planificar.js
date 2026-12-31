@@ -36,7 +36,7 @@ export function hud() {
 
 // ---------- comprar, vender
 export function comprar(t, extra) {
-  const D = DEV[t], S = G.save; if (D.p > S.money) { A.no(); toast(`Te faltan ${fmt(D.p - S.money)} para ${D.n.toLowerCase()}`, 1); return false; }
+  const D = DEV[t], S = G.save; if (G.L.veda?.includes(t)) { A.no(); toast(`Hoy no se puede usar ${D.n.toLowerCase()}`, 1); return false; } if (D.p > S.money) { A.no(); toast(`Te faltan ${fmt(D.p - S.money)} para ${D.n.toLowerCase()}`, 1); return false; }
   const d = nuevo(S, t, G.uid++, { fresh: true, ...extra }); cambio('poner ' + D.n.toLowerCase(), () => { S.money -= D.p; S.devices.push(d); }); S.recientes = [t, ...(S.recientes || []).filter(x => x !== t)].slice(0, 8);
   A.ok(); A.play(D.mount === 'opening' ? 'unlock' : D.mount === 'wall' ? 'metal' : 'wood', .4); refrescar(); if (G.pick === t && (!G.shift && !G.rep1 || D.p > S.money || D.max && have(t) >= D.max)) cancelar(); return d;
 }
@@ -48,7 +48,7 @@ export async function vender(uids) {
 
 // ---------- tener algo en la mano
 export function tomar(t) {
-  const D = DEV[t], S = G.save, L = G.L, lleno = D.max && have(t) >= D.max; elegir([]);
+  const D = DEV[t], S = G.save, L = G.L, lleno = D.max && have(t) >= D.max; elegir([]); if (L.veda?.includes(t)) { A.no(); toast(`Hoy no se puede usar ${D.n.toLowerCase()}: mirá las reglas en el informe`, 1); return; }
   if (lleno && fijo(t)) { ficha(t, S.devices.filter(d => d.t === t).pop()); return; } if (lleno) { toast('Ya pusiste el máximo de este equipo', 1); return; } if (D.p > S.money) { A.no(); toast(`Te faltan ${fmt(D.p - S.money)} para ${D.n.toLowerCase()}`, 1); return; }
   if (t === 'concertina' && L.noConcertina) { toast('El reglamento del country prohíbe la concertina', 1); A.no(); return; } if ((D.on === 'pipe' || D.on === 'sky') && !L.ops.some(o => o.t === D.on)) { toast(D.on === 'pipe' ? 'Esta casa no tiene caños para trepar' : 'Esta casa no tiene claraboya', 1); A.no(); return; }
   if (fijo(t)) { const d = comprar(t, {}); if (d) { elegir([d.uid]); ficha(t, d); } return; } if (angosta() || mobile) $('insp').hidden = true; sostener(t, S.lic?.[t] || 1);

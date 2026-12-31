@@ -19,7 +19,7 @@ export function accion(h, ops = []) {
   if (h.fall > 0) return { n: 'En el piso', p: null, tipo: 'mal' };
   if (h.act === 'baila' || h.an === 'baila') return { n: 'Bailando', p: null, tipo: 'mal' };
   if (h.stun) return { n: 'Aturdido', p: null, tipo: 'mal' };
-  const T = { fuerza: 'Forzando ' + que, roba: 'Agarrando algo', corta: 'Cortando la luz', hackea: 'Hackeando el WiFi', trepa: h.pk === 'pipe' ? 'Trepando el caño' : 'Trepando', selfie: 'Sacándose una selfie' }[h.act || (h.st === 'trepa' ? 'trepa' : '')];
+  const T = { fuerza: 'Forzando ' + que, roba: 'Agarrando algo', corta: 'Cortando la luz', hackea: 'Hackeando el WiFi', trepa: 'Trepando' + (h.pk === 'pipe' ? ' el caño' : ''), salta: 'Saltando la ventana', abre: 'Abriendo la ' + (que === 'entrada' ? 'puerta' : que), suelta: 'Tirando lo robado', selfie: 'Sacándose una selfie', estornuda: 'Estornudando', escalera: 'Usando la escalera' }[h.act || h.st];
   if (T) return { n: T, p, tipo: 'acc' };
   if (h.flee === 'miedo' && h.fear >= 100) return { n: 'Escapando', p: null, tipo: 'huye' };
   if (h.flee) return { n: HUIDA[h.flee] || 'Está huyendo', p: null, tipo: 'huye' };
@@ -62,7 +62,9 @@ const svg = id => `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy
 export class Etiquetas {
   // proyectar(x, y, z) → [px, py, delante, distancia]
   constructor(capa, { nombre, nivel, tocar }) { this.capa = capa; this.nombre = nombre; this.nivel = nivel; this.tocar = tocar; this.l = []; }
-  limpiar() { for (const q of this.l) { q?.e.remove(); q?.y.remove(); q?.hilo.remove(); } this.l = []; }
+  limpiar() { for (const q of this.l) { q?.e.remove(); q?.y.remove(); q?.hilo.remove(); } this.l = []; for (const y of this.voz || []) y.remove(); this.voz = []; }
+  // Globos de la policía
+  policia(cops, proyectar) { cops.forEach((c, i) => { let y = (this.voz ||= [])[i]; if (!c.say || !c.vis) { if (y) y.hidden = true; return; } if (!y) { y = this.voz[i] = document.createElement('div'); y.className = 'say cana'; this.capa.append(y); } const [x, q, ok] = proyectar(c.x, c.y + 2.1, c.z); y.hidden = !ok; if (y.textContent !== c.say) y.textContent = c.say; y.style.transform = `translate(${x}px,${q - 6}px) translate(-50%,-100%)`; }); }
   crear(i, h) {
     const e = document.createElement('button'); e.type = 'button'; e.className = 'tag'; e.dataset.t = this.nivel(h.id); e.tabIndex = -1; e.onclick = () => this.tocar(i);
     e.innerHTML = '<b class="nm"></b><span class="mi"><i class="cara"></i><em></em></span><span class="barra miedo"><u></u></span><span class="ac"></span><span class="barra acto"><u></u></span>';
@@ -91,6 +93,7 @@ export class Etiquetas {
       if (!q.w || q.k0 !== q.ac.textContent + q.ba.hidden) { q.k0 = q.ac.textContent + q.ba.hidden; q.w = q.e.offsetWidth; q.h = q.e.offsetHeight; }
       cajas.push({ q, v, viejo: P.viejo, x, y, d, k, w: q.w * k, h: q.h * k });
     });
+    this.policia(foto.police?.cops || [], proyectar);
     acomodar(cajas, W, H, evitar);
     for (const c of cajas) {
       const { q } = c, s = Math.min(1, dt * 14); q.x = q.x == null || Math.abs(q.x - c.px) > 160 ? c.px : q.x + (c.px - q.x) * s; q.py = q.py == null || Math.abs(q.py - c.py) > 160 ? c.py : q.py + (c.py - q.py) * s;

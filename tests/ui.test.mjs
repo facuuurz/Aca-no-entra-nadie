@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ESTADOS, estadoMiedo, porciento, accion, presencia, acomodar, escala, RECUERDO } from '../js/etiquetas.js';
+import { Grid } from '../js/rejilla.js';
+import { DEV, LEVELS } from '../js/data.js';
+import { cubre, ciegos, accesos, resumen, dondeEsta } from '../js/cobertura.js';
+import { filtrar } from '../js/busqueda.js';
+import { numeros, antesDespues } from '../js/fichas.js';
+import { nuevo, mejorar, presupuesto } from '../js/mejoras.js';
 import { settings, translate, actions } from '../js/options.js';
 
 const h = (o = {}) => ({ id: 'cacho', known: true, visto: true, seen: 1, st: 'anda', fear: 0, prog: 0, act: '', op: -1, carry: [], flee: '', ...o });
@@ -46,4 +52,35 @@ test('las teclas nuevas no pisan las que el jugador ya había cambiado', () => {
   assert.notEqual(o.keys.k, 'k');
   assert.equal(new Set(Object.values(o.keys)).size, Object.keys(actions).length);
   assert.deepEqual(settings(JSON.parse(JSON.stringify(o))), o);
+});
+
+const L1 = LEVELS[0], partida = (devices = [], money = 1000) => ({ lv: 1, money, devices, nerf: {}, used: {}, lic: {}, fav: ['rejas'], recientes: ['luz', 'cam_wifi'], protocol: 'manual' });
+test('cobertura: una cámara ve adelante, no atrás ni a través de la pared', () => {
+  const g = new Grid(L1), S = partida([{ uid: 1, t: 'cam_wifi', x: -1, z: 3.12, r: 0, wr: 0 }]), c = S.devices[0];
+  assert.ok(cubre(g, S, c, -1, 6)); assert.ok(!cubre(g, S, c, -1, 1)); assert.ok(!cubre(g, S, c, -1, 14));
+  const a = ciegos(g, partida()), b = ciegos(g, S); assert.equal(a.visto, 0); assert.ok(b.visto > .1 && b.celdas.length < a.celdas.length);
+  assert.ok(!cubre(g, S, c, -1, 13)); c.lv = 3; assert.ok(cubre(g, S, c, -1, 13), 'mejorar amplía lo que ve ese equipo');
+});
+test('accesos: cada entrada dice si frena y si avisa, y el repaso avisa sin bloquear', () => {
+  const g = new Grid(L1), S = partida(), ac = accesos(g, S); assert.ok(ac.length >= 5 && ac.every(a => a.n === 2));
+  const p = g.ops.find(o => o.ext && o.t === 'door'); S.devices.push({ uid: 1, t: 'magnetico', op: p.i, x: p.x, z: p.z, r: 0 }); assert.equal(accesos(g, S).find(a => a.o === p).n, 1);
+  S.devices.push({ uid: 2, t: 'cerrojo', op: p.i, x: p.x, z: p.z, r: 0 }); assert.equal(accesos(g, S).find(a => a.o === p).n, 0); assert.match(dondeEsta(g, S.devices[0]), /^Puerta de /);
+  const r = resumen(g, S, L1); assert.equal(r.sen, 1); assert.equal(r.flojos, ac.length - 1); assert.ok(r.avisos.some(a => a.g === 2)); assert.ok(resumen(g, partida(), L1).avisos[0].m.includes('No instalaste nada'));
+  for (const l of LEVELS) assert.ok(accesos(new Grid(l), partida()).length >= 3, l.n);
+});
+test('catálogo: busca sin acentos, filtra y ordena', () => {
+  const ids = Object.keys(DEV), S = partida([{ uid: 1, t: 'traba', op: 1, lv: 2 }], 50);
+  assert.ok(filtrar(ids, S, { cat: 'ver', texto: 'camara termica' }).includes('cam_term')); assert.deepEqual(filtrar(ids, S, { cat: 'fav' }), ['rejas']); assert.deepEqual(filtrar(ids, S, { cat: 'rec' }), ['luz', 'cam_wifi']);
+  assert.ok(filtrar(ids, S, { cat: 'todo', filtro: 'plata' }).every(t => DEV[t].p <= 50)); assert.deepEqual(filtrar(ids, S, { cat: 'todo', filtro: 'puestos' }), ['traba']); assert.equal(filtrar(ids, S, { cat: 'todo', orden: 'nivel' })[0], 'traba');
+  const p = filtrar(ids, S, { cat: 'todo' }).map(t => DEV[t].p); assert.deepEqual(p, [...p].sort((a, b) => a - b));
+});
+test('ficha: la comparación sale de las mismas cuentas que usa la noche', () => {
+  const S = partida(), f = antesDespues(S, 'cam_wifi', 1).find(x => x[0] === 'Alcance'); assert.equal(f[3], true); assert.notEqual(f[1], f[2]);
+  S.nerf.rejas = 2; assert.ok(numeros(S, 'rejas', 1).some(n => n[0] === 'La banda lo conoce')); assert.ok(!numeros(S, 'rejas', 3).some(n => n[0] === 'La banda lo conoce'));
+  for (const t of Object.keys(DEV)) for (const l of [1, 2, 3]) assert.ok(numeros(partida(), t, l).every(n => n[1] && !/NaN|undefined/.test(n[1])), t);
+});
+test('treinta cámaras: mejorar dos cobra dos y deja veintiocho igual', () => {
+  const S = partida([], 200); for (let i = 1; i <= 30; i++) S.devices.push(nuevo(S, 'cam_wifi', i, { x: 0, z: 0, r: 0, wr: 0 }));
+  assert.equal(presupuesto(S, [3, 9]).total, 180); assert.ok(mejorar(S, [3, 9]).ok); assert.equal(S.money, 20); assert.deepEqual(S.devices.filter(d => d.lv === 2).map(d => d.uid), [3, 9]);
+  const antes = JSON.stringify(S); assert.equal(mejorar(S, [1]).motivo, 'plata'); assert.equal(JSON.stringify(S), antes);
 });

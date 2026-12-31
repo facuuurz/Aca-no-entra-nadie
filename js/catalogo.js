@@ -12,7 +12,8 @@ import { tomar, soltar, elegir } from './planificar.js';
 
 const LISTAS = [{ id: 'todo', n: 'Todos' }, ...CATS, { id: 'fav', n: 'Favoritos' }, { id: 'rec', n: 'Recientes' }];
 const F = { texto: '', filtro: '', orden: 'precio' }, comparados = new Set(); let comparando = false;
-export const tope = L => L.eq ?? L.dif ?? L.id;
+export const tope = L => L.eq ?? L.id;
+export const vedado = t => !!G.L.veda?.includes(t);
 export const disponibles = () => Object.keys(DEV).filter(t => DEV[t].u <= tope(G.L));
 const maximo = t => G.save.devices.reduce((m, d) => d.t === t ? Math.max(m, nivel(d)) : m, G.save.lic?.[t] || 0);
 
@@ -27,7 +28,7 @@ export function tarjetas() {
   if (!OP.cat || G.ph !== 'plan') return; const S = G.save, l = filtrar(disponibles(), S, { cat: G.cat, ...F }), caja = $('cards'), clave = [G.cat, F.texto, F.filtro, F.orden].join('|'), x = caja.scrollLeft;
   caja.innerHTML = l.map(t => {
     const D = DEV[t], n = have(t), lv = Math.max(1, maximo(t)), falta = D.p - S.money, lleno = D.max && n >= D.max, up = mejorables(S, t).length, ds = desgaste(S, t, S.lic?.[t] || 1), fv = S.fav?.includes(t);
-    return `<div class="card ${falta > 0 && !lleno ? 'caro' : ''}" data-t="${t}"><button class="ent" data-t="${t}" title="${esc(D.uso)}" aria-label="${esc(D.n)}, ${fmt(D.p)}${n ? ', ' + plural(n, 'puesto', 'puestos') : ''}${falta > 0 ? ', te faltan ' + fmt(falta) : ''}"><canvas width="240" height="150" data-th="${t}" data-lv="${lv}"></canvas><b>${esc(D.n)}</b><span class="pre num">${fmt(D.p)}<small>${lleno ? 'ya está' : falta > 0 ? 'faltan ' + fmt(falta) : D.u === tope(G.L) && !n && tope(G.L) > 1 ? 'nuevo' : ''}</small></span></button><span class="chi">${n ? `<span class="num">x${n}</span>` : ''}${up ? `<span class="m" title="${plural(up, 'mejora disponible', 'mejoras disponibles')}">▲ ${up}</span>` : ''}${ds ? `<span class="nf" title="La banda ya lo conoce">−${ds * 25}%</span>` : ''}</span><button class="est" aria-pressed="${!!fv}" aria-label="${fv ? 'Sacar de' : 'Sumar a'} favoritos: ${esc(D.n)}">${ico('fav')}</button></div>`;
+    return `<div class="card ${falta > 0 && !lleno || vedado(t) ? 'caro' : ''}" data-t="${t}"><button class="ent" data-t="${t}" title="${esc(D.uso)}" aria-label="${esc(D.n)}, ${fmt(D.p)}${n ? ', ' + plural(n, 'puesto', 'puestos') : ''}${falta > 0 ? ', te faltan ' + fmt(falta) : ''}"><canvas width="240" height="150" data-th="${t}" data-lv="${lv}"></canvas><b>${esc(D.n)}</b><span class="pre num">${fmt(D.p)}<small>${vedado(t) ? 'hoy no' : lleno ? 'ya está' : falta > 0 ? 'faltan ' + fmt(falta) : D.u === tope(G.L) && !n && tope(G.L) > 1 ? 'nuevo' : ''}</small></span></button><span class="chi">${n ? `<span class="num">x${n}</span>` : ''}${up ? `<span class="m" title="${plural(up, 'mejora disponible', 'mejoras disponibles')}">▲ ${up}</span>` : ''}${ds ? `<span class="nf" title="La banda ya lo conoce">−${ds * 25}%</span>` : ''}</span><button class="est" aria-pressed="${!!fv}" aria-label="${fv ? 'Sacar de' : 'Sumar a'} favoritos: ${esc(D.n)}">${ico('fav')}</button></div>`;
   }).join('') || `<p>${F.texto ? `No hay equipos que digan «${esc(F.texto)}».` : G.cat === 'fav' ? 'Tocá la estrella de un equipo y queda acá.' : G.cat === 'rec' ? 'Acá aparece lo último que compraste.' : 'Con ese filtro no queda ningún equipo.'}</p>`;
   if (clave === anterior) caja.scrollLeft = x; else caja.scrollLeft = 0; anterior = clave; marcarTarjetas(); pedir(caja.querySelectorAll('canvas'));
 }

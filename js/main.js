@@ -35,7 +35,7 @@ async function boot() {
   G.S = new Stage($('c'), G.ql); await Promise.all([G.S.loadEnv(), loadAnims(), document.fonts?.load('900 20px "Barlow Condensed"').catch(() => {})]); await openLevel(G.save.lv); title(); $('load').style.opacity = 0; setTimeout(() => { $('load').hidden = true; }, 500); addEventListener('resize', () => { G.S.resize(); G.mn1 = 1; }); requestAnimationFrame(loop);
 }
 export async function openLevel(n) {
-  const S = G.S; if (G.V) G.V.dispose(); if (G.W) { S.scene.remove(G.W.G); G.W.dispose(); } const L = G.L = LEVELS.find(l => l.id === n), grid = G.grid = new Grid(L); G.W = await buildWorld(L, grid, S.Q); S.scene.add(G.W.G); const V = G.V = new View(S, G.W, L, grid); G.sim = null; G.frames = []; V.roofWant = true; S.setNight(0); S.storm = S.haze = 0;
+  const S = G.S; if (G.V) G.V.dispose(); if (G.W) { S.scene.remove(G.W.G); G.W.dispose(); } const L = G.L = typeof n === 'object' ? n : LEVELS.find(l => l.id === n), grid = G.grid = new Grid(L); G.W = await buildWorld(L, grid, S.Q); S.scene.add(G.W.G); const V = G.V = new View(S, G.W, L, grid); G.sim = null; G.frames = []; V.roofWant = true; S.setNight(0); S.storm = S.haze = 0;
   const [w, d] = L.lot; G.home = { p: new T.Vector3(w * .52, 9 + d * .22, d * .5 + 11), t: new T.Vector3(.5, .4, 1) }; S.cam.position.copy(G.home.p); S.ctl.target.copy(G.home.t); S.ctl.update(); await V.setDevices(G.save.devices); await V.beastsPlan(G.save.devices);
 }
 
@@ -45,7 +45,7 @@ function title() {
   G.ph = 'title'; $('title').hidden = false; for (const i of PANELES) $(i).hidden = true; $('selb')?.remove(); $('lab').innerHTML = ''; G.S.setNight(.86); G.V.lv = 2; mostrarCobertura(); pintarCampania(play); pintarDiaria(challenge); G.demo ||= mkDemo();
 }
 async function mkDemo() { const p = await new Person({ model: 'Male_Adult_18', mask: true, walk: 'walk_slow' }).init(); G.demoP = p; G.S.scene.add(p.g); }
-async function challenge() { A.init(); $('title').hidden = true; $('res').hidden = true; await cargando(async () => { G.daily = turnoDe(); G.save = G.daily.save; nextUid(); G.cat = 'ver'; await openLevel(G.daily.level.id); }); plan(); }
+async function challenge() { A.init(); $('title').hidden = true; $('res').hidden = true; await cargando(async () => { G.daily = turnoDe(); G.save = G.daily.save; nextUid(); G.cat = 'ver'; await openLevel(G.daily.level); }); plan(); }
 async function play(n) { A.init(); $('title').hidden = true; if (n !== G.save.lv) await casaNueva(n); else { adelanto(); plan(); } }
 function adelanto() { const S = G.save, L = G.L; if (!S.adv[L.id]) { S.adv[L.id] = 1; S.money += L.budget; } persist(); }
 async function casaNueva(n) { mudanza(G.save); G.save.lv = n; await cargando(() => openLevel(n)); adelanto(); plan(); }
