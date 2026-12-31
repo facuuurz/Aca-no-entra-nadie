@@ -65,6 +65,7 @@ const ROJO = 'var(--r)', VERDE = 'var(--g)', AMA = 'var(--y)';
 export function onEv(e) {
   record(G.incidents, e, G.sim); const { V, S, grid } = G;
   const h = e.th, p = h ? pan(h.x) : 0, F = V.fx, hx = h ? grid.rx(h.x) : 0, hy = h ? grid.fy(h.x) + h.y : 0, ox = e.o ? grid.rx(e.o.x) : 0, oy = e.o?.y0 || 0, at = h ? [hx, hy + 1.4, h.z] : [0, 2, 0];
+  if (A.suceso(e.k, p)) return;
   switch (e.k) {
     case 'alert': log(e.m, h ? '' : 'bad', e); A.alert(); if (e.d?.x != null) { const x = grid.rx(e.d.x), y = 2.2 + grid.fy(e.d.x); pop(x, y + .4, e.d.z, '!', '#ff5a50'); borde(x, y, e.d.z, 'sentir', AMA, '#161300'); } break;
     case 'seen': log(e.m, '', e); if (!S.cctv && !G.feedPin) { const i = G.sim.dev.findIndex(d => d.see === h); if (i >= 0) { G.feed = i; feedTabs(); } } break;
