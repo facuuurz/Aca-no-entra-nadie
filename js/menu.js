@@ -16,14 +16,14 @@ const TOUCH = {
   dia: () => ['De día, armando la casa', [['Arrastrar con un dedo', 'Girar la vista'], ['Dos dedos', 'Acercar y mover la vista'], ['Tocar un equipo de abajo', 'Leer su ficha y colocarlo'], ['Tocar uno ya puesto', 'Mejorarlo, moverlo o quitarlo'], ['Mejoras', 'Elegir varios equipos de una lista'], ['Planta baja, Planta alta, Techo', 'Elegir qué piso ves']]],
   noc: () => ['De noche', [['Sirena, Luces, Voz, 911', 'Asustar y pedir ayuda'], ['Cámaras', 'Ver las cámaras'], ['Tocar el cartel de un ladrón', 'Seguirlo'], ['Tocar un aviso', 'Ir hasta donde pasó']]],
 };
-export function controles(touch, first) { const D = touch ? TOUCH : PC, o = [first, ...['dia', 'noc'].filter(k => k !== first)]; return o.map(k => { const [t, l] = D[k](); return `<h3>${t}</h3><dl>${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`; }).join('') + (touch ? '' : `<h3>En cualquier momento</h3><dl><div><dt>${K('Esc', 'P')}</dt><dd>Abrir y cerrar este menú</dd></div><div><dt>${kt('m')}</dt><dd>Silenciar</dd></div></dl>`); }
+export function controles(touch, first) { const D = touch ? TOUCH : PC, o = [first, ...['dia', 'noc'].filter(k => k !== first)]; return o.map(k => { const [t, l] = D[k](); return `<h3>${t}</h3><dl>${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`; }).join('') + (touch ? '' : `<h3>En cualquier momento</h3><dl><div><dt>${K('Esc', 'P')}</dt><dd>Abrir y cerrar este menú</dd></div><div><dt>${kt('m')}</dt><dd>Silenciar</dd></div><div><dt>${kt('h')}</dt><dd>Ver esta hoja</dd></div></dl>`); }
 
 export function silenciar(v = !OP.mudo) { OP.mudo = v ? 1 : 0; A.init(); A.mute(!!OP.mudo); if (OP.mudo) window.speechSynthesis?.cancel(); guardarOpciones(); pintarMudo(); if (!OP.mudo) A.ok(); }
 export function pintarMudo() { const b = $('bMenu'); b.innerHTML = ico('menu'); b.classList.toggle('mudo', !!OP.mudo); b.title = 'Menú (Esc)' + (OP.mudo ? '. Sonido apagado' : ''); b.setAttribute('aria-label', 'Menú' + (OP.mudo ? ', sonido apagado' : '')); $('mnMudo').textContent = OP.mudo ? 'Prender el sonido' : 'Silenciar'; $('mnMudo').setAttribute('aria-pressed', !!OP.mudo); }
 let volver = null, al = {};
 export function menu(tab = 'op') {
-  if (G.mnu || G.guia || G.ph === 'load' || G.ph === 'res') return; G.mnu = 1; G.mnT = performance.now(); volver = document.activeElement; const n = G.ph === 'night' || G.ph === 'trans', t = G.ph === 'title';
-  $('mnT').textContent = n ? 'Pausa' : 'Menú'; $('mnGo').textContent = t ? 'Volver' : 'Seguir jugando'; $('mnOut').hidden = t || G.ph === 'trans'; $('mnOut').textContent = n ? 'Abandonar la noche' : 'Volver al inicio'; $('mnTut').hidden = n; $('mnRe').hidden = n || !!G.daily;
+  if (G.mnu || $('tutoFin') || G.ph === 'load' || G.ph === 'res') return; G.mnu = 1; G.mnT = performance.now(); volver = document.activeElement; const n = G.ph === 'night' || G.ph === 'trans', t = G.ph === 'title';
+  $('mnT').textContent = n ? 'Pausa' : 'Menú'; $('mnGo').textContent = t ? 'Volver' : 'Seguir jugando'; $('mnOut').hidden = t || G.ph === 'trans'; $('mnOut').textContent = n ? 'Abandonar la noche' : 'Volver al inicio'; $('mnTut').hidden = n || !!G.tutor; $('mnRe').hidden = n || !!G.daily || !!G.tutor;
   valores(); $('oRe').hidden = true; $('mnAy').innerHTML = controles(mobile, n ? 'noc' : 'dia'); pintarMudo(); pestana(tab); $('menu').hidden = false; $('mnGo').focus({ preventScroll: true });
 }
 export function menuOff() { if (!G.mnu) return; G.mnu = 0; $('menu').hidden = true; al.volver?.(); volver?.focus?.({ preventScroll: true }); }
@@ -40,7 +40,10 @@ export function instalarMenu(acciones) {
   $('oDef').onclick = () => { const t = OP.tut; Object.assign(OP, settings(), { tut: t }); refrescar(); valores(); aplicarAccesibilidad(); leer(); $('mnAy').innerHTML = controles(mobile, 'dia'); };
   $('teclas').addEventListener('change', () => { $('mnAy').innerHTML = controles(mobile, G.ph === 'night' ? 'noc' : 'dia'); });
   $('mnTabs').onclick = e => { const b = e.target.closest('button'); if (b) pestana(b.dataset.t); }; $('mnGo').onclick = menuOff; $('menu').onclick = e => { if (e.target === $('menu')) menuOff(); }; $('bMenu').onclick = () => menu(); $('mnMudo').onclick = () => silenciar();
-  $('mnTut').onclick = () => { const t = G.ph === 'title'; menuOff(); if (t) { OP.tut.gral = 0; guardarOpciones(); al.jugar(); } else tutorial(); };
+  $('mnTut').onclick = async () => {
+    if (G.daily && !await confirmar({ titulo: '¿Dejar la guardia del día?', texto: 'Se pierde lo que armaste en esta guardia. Los puntos que ya sumaste quedan.', si: 'Ir al tutorial', no: 'Sigo acá' })) return;
+    menuOff(); A.init(); document.getElementById('title').hidden = true; tutorial();
+  };
   $('mnOut').onclick = async () => { if (G.ph === 'night') { if (!await confirmar({ titulo: '¿Abandonar la noche?', texto: 'Volvés al armado con todo lo que tenías. Esta noche no cuenta.', si: 'Abandonar', no: 'Seguir jugando', peligro: true })) return; menuOff(); al.abandonar(); } else { menuOff(); al.inicio(); } };
   $('mnRe').onclick = async () => {
     if (!await confirmar({ titulo: '¿Empezar de cero?', texto: 'Se borran tu plata, tus equipos, las casas ganadas y las medallas de la campaña. La Guardia del día y tus opciones quedan.', si: 'Sí, borrar la campaña', peligro: true })) return;

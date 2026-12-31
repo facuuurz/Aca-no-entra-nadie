@@ -16,12 +16,12 @@ import { fly, piso, encuadra } from './vista.js';
 // ---------- historial: cada cambio guarda la instalación y la plata de antes y de después
 const copia = () => JSON.stringify([G.save.devices, G.save.money]);
 let atras = [], adelante = [];
-export function cambio(nombre, fn) { const antes = copia(), r = fn(), despues = copia(); if (antes !== despues) { atras.push({ nombre, antes, despues }); if (atras.length > 80) atras.shift(); adelante = []; } botonesHistorial(); return r; }
+export function cambio(nombre, fn) { const antes = copia(), r = fn(), despues = copia(); if (antes !== despues) { atras.push({ nombre, antes, despues }); if (atras.length > 80) atras.shift(); adelante = []; G.tutor?.suceso(nombre); } botonesHistorial(); return r; }
 export function olvidar() { atras = []; adelante = []; botonesHistorial(); }
 function botonesHistorial() { for (const [id, l, que] of [['bUndo', atras, 'Deshacer'], ['bRedo', adelante, 'Rehacer']]) { const b = $(id), c = l.at(-1); b.disabled = !c; b.title = c ? `${que}: ${c.nombre}` : `Nada para ${que.toLowerCase()}`; } }
 function volver(de, a, campo, que) {
   if (G.ph !== 'plan') return; const c = de.pop(); if (!c) { A.no(); toast(`No hay nada para ${que}`, 1); return; } a.push(c); soltar(); const uids = [...G.elegidos];
-  [G.save.devices, G.save.money] = JSON.parse(c[campo]); G.elegidos = new Set(uids.filter(u => G.save.devices.some(d => d.uid === u))); G.sel = G.save.devices.find(d => G.elegidos.has(d.uid)) || null; A.tick(); botonesHistorial(); toast((que === 'deshacer' ? 'Deshiciste: ' : 'Rehiciste: ') + c.nombre); refrescar();
+  [G.save.devices, G.save.money] = JSON.parse(c[campo]); G.elegidos = new Set(uids.filter(u => G.save.devices.some(d => d.uid === u))); G.sel = G.save.devices.find(d => G.elegidos.has(d.uid)) || null; A.tick(); G.tutor?.suceso(`${que} ${c.nombre}`); botonesHistorial(); toast((que === 'deshacer' ? 'Deshiciste: ' : 'Rehiciste: ') + c.nombre); refrescar();
 }
 export const deshacer = () => volver(atras, adelante, 'antes', 'deshacer');
 export const rehacer = () => volver(adelante, atras, 'despues', 'rehacer');
@@ -36,6 +36,7 @@ export function hud() {
 
 // ---------- comprar, vender
 export function comprar(t, extra) {
+  if (G.tutor && !G.tutor.deja('comprar', t)) return false;
   const D = DEV[t], S = G.save; if (G.L.veda?.includes(t)) { A.no(); toast(`Hoy no se puede usar ${D.n.toLowerCase()}`, 1); return false; } if (D.p > S.money) { A.no(); toast(`Te faltan ${fmt(D.p - S.money)} para ${D.n.toLowerCase()}`, 1); return false; }
   const d = nuevo(S, t, G.uid++, { fresh: true, ...extra }); cambio('poner ' + D.n.toLowerCase(), () => { S.money -= D.p; S.devices.push(d); }); S.recientes = [t, ...(S.recientes || []).filter(x => x !== t)].slice(0, 8);
   A.ok(); A.play(D.mount === 'opening' ? 'unlock' : D.mount === 'wall' ? 'metal' : 'wood', .4); refrescar(); if (G.pick === t && (!G.shift && !G.rep1 || D.p > S.money || D.max && have(t) >= D.max)) cancelar(); return d;
@@ -48,6 +49,7 @@ export async function vender(uids) {
 
 // ---------- tener algo en la mano
 export function tomar(t) {
+  if (G.tutor && !G.tutor.deja('comprar', t)) return;
   const D = DEV[t], S = G.save, L = G.L, lleno = D.max && have(t) >= D.max; elegir([]); if (L.veda?.includes(t)) { A.no(); toast(`Hoy no se puede usar ${D.n.toLowerCase()}: mirá las reglas en el informe`, 1); return; }
   if (lleno && fijo(t)) { ficha(t, S.devices.filter(d => d.t === t).pop()); return; } if (lleno) { toast('Ya pusiste el máximo de este equipo', 1); return; } if (D.p > S.money) { A.no(); toast(`Te faltan ${fmt(D.p - S.money)} para ${D.n.toLowerCase()}`, 1); return; }
   if (t === 'concertina' && L.noConcertina) { toast('El reglamento del country prohíbe la concertina', 1); A.no(); return; } if ((D.on === 'pipe' || D.on === 'sky') && !L.ops.some(o => o.t === D.on)) { toast(D.on === 'pipe' ? 'Esta casa no tiene caños para trepar' : 'Esta casa no tiene claraboya', 1); A.no(); return; }
@@ -159,7 +161,7 @@ function pintarAccesos() {
 export function moverAccesos() { for (const { e, a } of marcas) { const o = a.o, y = o.t === 'sky' ? G.W.ops[o.i].skyY + .3 : o.y0 + (o.t === 'pipe' ? 2.2 : 1.9), [x, q, ok] = enPantalla(o.rx ?? o.x, y, o.z); e.hidden = !ok || !!o.up && G.V.lv < 1; e.style.transform = `translate(${x}px,${q}px) translate(-50%,-50%)`; } }
 
 export function ayuda() {
-  if (G.ph !== 'plan') return; let m = ''; const L = G.L, n = G.save.devices.length, off = G.grid.off;
+  if (G.ph !== 'plan') return; if (G.tutor) { consejo(''); return; } let m = ''; const L = G.L, n = G.save.devices.length, off = G.grid.off;
   if (G.pick) { const D = DEV[G.pick]; m = (G.mov ? 'Elegí el lugar nuevo: ' : 'Tocá ') + { wall: D.where === 'in' ? 'una pared de adentro' : D.where === 'out' ? 'una pared de afuera' : 'una pared, de adentro o de afuera', ground: D.where === 'in' ? 'el piso de una habitación' : D.where === 'out' ? (off ? 'el jardín o la terraza' : 'el pasto del jardín') : 'el piso o el jardín', opening: D.on === 'pipe' ? 'un caño de desagüe' : D.on === 'sky' ? 'la claraboya' : D.on === 'door' ? 'una puerta' : D.on === 'window' ? 'una ventana' : 'una puerta, ventana o claraboya', loot: 'el objeto que querés guardar' }[D.mount]; if (!mobile) m += `. ${D.fov < 360 && D.mount === 'wall' ? `Con ${tecla('q')} y ${tecla('e')} apuntás. ` : ''}Esc cancela`; if (off && D.mount !== 'opening') m += mobile ? '. Cambiá de piso con los botones' : `. Con ${tecla('v')} cambiás de piso`; }
   else if (G.elegidos.size < 1 && L.id === 1 && !G.save.max2) m = !n ? 'Colgá una cámara mirando la entrada' : !G.save.devices.some(d => DEV[d.t].sens) && G.save.money >= DEV.magnetico.p ? 'En Sensores, elegí un magnético y tocá la puerta' : n < 4 ? 'Te quedan ' + fmt(G.save.money) + '. Mirá en Accesos qué entrada sigue regalada' : '';
   else if (off && !G.save['p2' + L.id] && !n) m = 'Casa de dos pisos: fijate en los caños y en la terraza';
@@ -169,9 +171,10 @@ export function ayuda() {
 // ---------- repaso antes de la noche
 export function repaso() {
   return new Promise(listo => {
-    const r = resumen(G.grid, G.save, G.L), v = document.createElement('div'), previo = document.activeElement; v.className = 'velo'; v.id = 'repaso'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Repaso antes de la noche');
-    v.innerHTML = `<div class="ficha ancha"><h2>Antes de que oscurezca</h2><dl class="resu"><div><dt>Te sobran</dt><dd>${fmt(r.plata)}</dd></div><div><dt>Cámaras</dt><dd>${r.cam}</dd></div><div><dt>Sensores</dt><dd>${r.sen}</dd></div><div><dt>Consumo</dt><dd>${r.w} W</dd></div><div><dt>Si se corta la luz</dt><dd>${horas(r.horas)}</dd></div><div><dt>Entradas regaladas</dt><dd>${r.flojos} de ${r.accesos.length}</dd></div></dl><ul class="avisos">${r.avisos.map(a => `<li class="${a.g > 1 ? 'g' : ''}">${ico('alerta')}<span>${esc(a.m)}</span></li>`).join('') || `<li class="ok">${ico('candado')}<span>No veo nada suelto. Ahora depende de vos.</span></li>`}</ul><div class="fila"><button class="btn rojo" id="rsGo">${r.avisos.length ? 'Empezar igual' : 'Que venga la noche'}</button><button class="btn sec" id="rsNo">Seguir armando</button>${r.flojos ? '<button class="btn sec" id="rsVer">Ver las entradas</button>' : ''}</div><label class="chk"><input type="checkbox" id="rsCh"> No mostrar este repaso (se vuelve a activar en Menú)</label></div>`;
-    const fin = x => { if (v.querySelector('#rsCh').checked) { OP.res = 0; guardarOpciones(); } removeEventListener('keydown', tec, true); v.remove(); if (!x) previo?.focus?.({ preventScroll: true }); listo(x); }, tec = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fin(false); } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopImmediatePropagation(); };
+    // Qué quedó sin cubrir se dice solo en las casas con `flojas` (la de Nati). En las demás lo revisa el jugador.
+    const flojas = !!G.L.flojas && !G.daily, r = resumen(G.grid, G.save, G.L, flojas), v = document.createElement('div'), previo = document.activeElement; v.className = 'velo'; v.id = 'repaso'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Repaso antes de la noche');
+    v.innerHTML = `<div class="ficha ancha"><h2>Antes de que oscurezca</h2><dl class="resu"><div><dt>Te sobran</dt><dd>${fmt(r.plata)}</dd></div><div><dt>Cámaras</dt><dd>${r.cam}</dd></div><div><dt>Sensores</dt><dd>${r.sen}</dd></div><div><dt>Consumo</dt><dd>${r.w} W</dd></div><div><dt>Si se corta la luz</dt><dd>${horas(r.horas)}</dd></div>${flojas ? `<div><dt>Entradas regaladas</dt><dd>${r.flojos} de ${r.accesos.length}</dd></div>` : ''}</dl><ul class="avisos">${r.avisos.map(a => `<li class="${a.g > 1 ? 'g' : ''}">${ico('alerta')}<span>${esc(a.m)}</span></li>`).join('') || `<li class="ok">${ico('candado')}<span>${flojas ? 'No veo nada suelto. Ahora depende de vos.' : 'Los números están. Si quedó una entrada floja, eso lo sabés vos.'}</span></li>`}</ul>${flojas && r.flojos ? '<p class="soloaca">Las entradas sin cubrir te las marco <b>solo acá, en lo de Nati</b>. En las otras casas no te aviso: lo revisás vos con Cobertura, Puntos ciegos y Accesos.</p>' : ''}<div class="fila"><button class="btn rojo" id="rsGo">${r.avisos.length ? 'Empezar igual' : 'Que venga la noche'}</button><button class="btn sec" id="rsNo">Seguir armando</button>${flojas && r.flojos ? '<button class="btn sec" id="rsVer">Ver las entradas</button>' : ''}</div>${G.tutor ? '' : '<label class="chk"><input type="checkbox" id="rsCh"> No mostrar este repaso (se vuelve a activar en Menú)</label>'}</div>`;
+    const fin = x => { if (v.querySelector('#rsCh')?.checked) { OP.res = 0; guardarOpciones(); } removeEventListener('keydown', tec, true); v.remove(); if (!x) previo?.focus?.({ preventScroll: true }); listo(x); }, tec = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fin(false); } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopImmediatePropagation(); };
     v.onclick = e => { const i = e.target.id; if (i === 'rsGo') fin(true); else if (i === 'rsNo' || e.target === v) fin(false); else if (i === 'rsVer') { fin(false); if (G.capa !== 'acc') verCapa('acc'); } }; addEventListener('keydown', tec, true); document.body.append(v); v.querySelector('#rsGo').focus();
   });
 }

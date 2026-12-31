@@ -14,7 +14,7 @@ export const PLANO_MARIANO = { ancho: 8, altoArriba: 4.5, altoAbajo: 4.5, anchoH
 const PM = PLANO_MARIANO, MX = -PM.ancho / 2, MD = MX + PM.anchoHabitacion;
 
 export const LEVELS = [
-  { id: 1, pos: 1, dif: 1, eq: 1, fail: 0.4, n: 'La casita de Nati', sub: 'Barrio San Agustín', budget: 260, reward: 160, eta: 22, dur: 95, lot: [13, 17], fence: 'medianera', style: { wall: 'stucco', tint: '#e8dcc4', roof: 'teja', trim: '#6b4a32' },
+  { id: 1, flojas: 1, pos: 1, dif: 1, eq: 1, fail: 0.4, n: 'La casita de Nati', sub: 'Barrio San Agustín', budget: 260, reward: 160, eta: 22, dur: 95, lot: [13, 17], fence: 'medianera', style: { wall: 'stucco', tint: '#e8dcc4', roof: 'teja', trim: '#6b4a32' },
     intro: 'Nati se fue de vacaciones y te dejó las llaves. Poné algo antes de que caiga la noche.', lit: [0],
     rooms: [R('Living', -4, -1, 8, 4, 'wood'), R('Cocina', -4, -5, 4, 4, 'tiles'), R('Dormitorio', 0, -5, 4, 4, 'wood')],
     ops: [O('door', -2.5, 3, 'h', 1), O('window', 1.5, 3, 'h', 2), O('door', -2.5, -5, 'h', 1, 'back'), O('window', 2, -5, 'h', 1.5), O('window', -4, 1, 'v', 1.5), O('arch', -2, -1, 'h', 1.5), O('arch', 2, -1, 'h', 1)],

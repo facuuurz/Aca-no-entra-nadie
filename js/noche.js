@@ -22,18 +22,18 @@ export function banner(t, s, r) { const b = $('ban'); b.innerHTML = `<b class="$
 
 // ---------- empezar
 export async function pedirNoche() {
-  if (G.ph !== 'plan' || G.pidiendo) return; G.pidiendo = 1; document.activeElement?.blur(); cancelar(); cerrarTaller(); try { if (OP.res && !await repaso()) return; await startNight(); } finally { G.pidiendo = 0; }
+  if (G.ph !== 'plan' || G.pidiendo || G.tutor && !G.tutor.deja('noche')) return; G.pidiendo = 1; document.activeElement?.blur(); cancelar(); cerrarTaller(); try { if ((OP.res || G.tutor) && !await repaso()) return; await startNight(); } finally { G.pidiendo = 0; }
 }
 export async function startNight() {
   if (G.ph !== 'plan') return; const { S, V, L, grid } = G, Sv = G.save; Sv['p2' + L.id] = 1; persist(); G.ph = 'trans'; olvidar(); document.body.classList.add('noc'); G.capa = ''; for (const i of ['vCov', 'vCie', 'vAcc']) { $(i).classList.remove('on'); $(i).setAttribute('aria-pressed', 'false'); } V.showCov([]); $('lab').innerHTML = '';
   S.torch.forEach(l => { l.intensity = 0; l.angle = .34; l.penumbra = .6; l.decay = 1.4; }); for (const i of ['pie', 'intel', 'bInf', 'insp', 'taller', 'der']) $(i).hidden = true; consejo(''); document.getElementById('selb')?.remove(); V.lv = 2; A.play('slam', .5); cortina(); Sv.learned = '';
-  const copia = JSON.parse(JSON.stringify({ protocol: Sv.protocol, lic: Sv.lic || {}, nerf: Sv.nerf, used: Sv.used, devices: Sv.devices })); G.sim = new Sim(L, copia, G.daily?.seed || window.__seed || Math.floor(Math.random() * 9999) + 1); Object.assign(G, { frames: [], evs: [], incidents: [], agarrados: [], tabState: null, feedPin: 0, tutN: 0, tut9: 0, seg: -1, s0: null, s1: null, bor: [] });
-  const pr = V.prepare(G.sim), z = L.lot[1]; fly(new T.Vector3(L.lot[0] * .4, 6.5 + z * .16 + (grid.off ? 2 : 0), z * .5 + 9), new T.Vector3(0, grid.off ? 1.8 : .8, 2), 3.4); G.dusk = 0; setTimeout(() => { if (G.ph === 'trans') banner(L.n, 'Son las 22:00. ' + L.waves.length + ' visitas en camino.'); }, calma() ? 0 : 1300); await pr; for (const b of V.pb || []) b.g.visible = false;
-  G.go = () => { G.ph = 'night'; $('night').hidden = $('pClock').hidden = $('der').hidden = false; piso(2); G.pin = -99; $('pMoney').hidden = true; $('log').innerHTML = ''; speed(1); G.acc = 0; G.slow = 0; nuevasEtiquetas(); feedTabs(); G.lastSnap = -1; G.s1 = foto(G.sim); if (L.id === 1 && !Sv.stars[1]) G.tutN = 1; };
+  const copia = JSON.parse(JSON.stringify({ protocol: Sv.protocol, lic: Sv.lic || {}, nerf: Sv.nerf, used: Sv.used, devices: Sv.devices })); G.sim = G.tutor ? G.tutor.sim(L, copia) : new Sim(L, copia, G.daily?.seed || window.__seed || Math.floor(Math.random() * 9999) + 1); Object.assign(G, { frames: [], evs: [], incidents: [], agarrados: [], tabState: null, feedPin: 0, tutN: 0, tut9: 0, seg: -1, s0: null, s1: null, bor: [] });
+  const pr = V.prepare(G.sim), z = L.lot[1]; fly(new T.Vector3(L.lot[0] * .4, 6.5 + z * .16 + (grid.off ? 2 : 0), z * .5 + 9), new T.Vector3(0, grid.off ? 1.8 : .8, 2), 3.4); G.dusk = 0; setTimeout(() => { if (G.ph === 'trans') banner(L.n, 'Son las 22:00. ' + (L.waves.length === 1 ? 'Una visita' : L.waves.length + ' visitas') + ' en camino.'); }, calma() ? 0 : 1300); await pr; for (const b of V.pb || []) b.g.visible = false;
+  G.go = () => { G.ph = 'night'; $('night').hidden = $('pClock').hidden = $('der').hidden = false; piso(2); G.pin = -99; $('pMoney').hidden = true; $('log').innerHTML = ''; speed(1); G.acc = 0; G.slow = 0; nuevasEtiquetas(); feedTabs(); G.lastSnap = -1; G.s1 = foto(G.sim); if (L.id === 1 && !Sv.stars[1] && !G.tutor) G.tutN = 1; };
 }
 function cortina() { if (calma()) return; const c = $('cortina'); c.querySelector('b').textContent = 'Que venga la noche'; c.hidden = true; void c.offsetWidth; c.hidden = false; setTimeout(() => { c.hidden = true; }, 1550); }
 export function speed(v) { G.sp = v; document.querySelectorAll('#spd [data-s]').forEach(b => { b.classList.toggle('on', +b.dataset.s === v); b.setAttribute('aria-pressed', +b.dataset.s === v); }); }
-export function action(a) { const ok = G.sim.act(a); if (!ok) A.no(); else if (a === '911') A.play('bell', .4, 1.6); else if (a === 'luces') A.play('metal', .5); return ok; }
+export function action(a) { if (G.tutor && !G.tutor.deja('accion', a)) return false; const ok = G.sim.act(a); if (ok) G.tutor?.suceso(a); if (!ok) A.no(); else if (a === '911') A.play('bell', .4, 1.6); else if (a === 'luces') A.play('metal', .5); return ok; }
 
 // ---------- seguir a alguien
 const seguible = i => { const h = G.s1?.th[i]; return h && presencia(h, null, 0).ver > 0 && h.st !== 'fin'; };
@@ -102,7 +102,7 @@ export function feedTabs() {
   const c = camsOf(); $('feed').hidden = !c.length; if (!c.length) return; if (!c.some(([, i]) => i === G.feed)) G.feed = c[0][1]; const signature = G.feed + ':' + c.map(([d, i]) => i + '-' + (d.ok ? d.see ? 2 : 1 : 0)).join(',');
   if (G.tabState === signature) return; G.tabState = signature; $('ftabs').innerHTML = c.map(([d, i], k) => `<button data-i="${i}" class="${i === G.feed ? 'on' : ''} ${d.see ? 'al' : ''} ${d.ok ? '' : 'dd'}">${k + 1}</button>`).join('');
 }
-export function phone() { if (!G.S.cctv && $('feed').hidden) { toast('No pusiste ninguna cámara', 1); A.no(); return; } camFull(!G.S.cctv); }
+export function phone() { if (G.tutor && !G.tutor.deja('camara')) return; if (!G.S.cctv && $('feed').hidden) { toast('No pusiste ninguna cámara', 1); A.no(); return; } camFull(!G.S.cctv); }
 export function camFull(v) { const S = G.S; if (v && $('feed').hidden) return; S.cctv = v ? 1 : 0; S.active = v ? S.cctvCam : S.cam; $('cam').hidden = !v; document.body.classList.toggle('cel', !!v); $('feed').style.visibility = v ? 'hidden' : ''; if (v) A.play('glitch', .5); }
 export function aimCam(d, i, cam) {
   const grid = G.grid, sim = G.sim, y = d.t === 'gnomo' ? .45 : d.t === 'dron' ? 2.4 : d.t === 'cam_timbre' ? 1.42 : (MH[d.t] || 2.3) - .05; let r = d.r; if (d.D.fov === 360) { const t = d.see || sim.th.find(t => sim.live(t) && t.known); r = t ? Math.atan2(t.x - d.x, t.z - d.z) : d.r + Math.sin(sim.t * .3); }
@@ -112,7 +112,7 @@ export function abandonar() { const { S, V } = G; S.cam.clearViewOffset(); S.exK
 
 // ---------- cada cuadro
 export function nightTick(dt) {
-  const { S, V, L, grid } = G, s = G.sim; let k = G.sp; const F0 = campo(); if (G.slow > 0) { G.slow -= dt * .75; k = Math.min(k, .22); S.cam.fov += ((F0 === 58 ? 48 : 30) - S.cam.fov) * dt * 5; S.cam.updateProjectionMatrix(); } else if (Math.abs(S.cam.fov - F0) > .1) { S.cam.fov += (F0 - S.cam.fov) * dt * 4; S.cam.updateProjectionMatrix(); }
+  const { S, V, L, grid } = G, s = G.sim; let k = G.tutor?.freno ? 0 : G.sp; const F0 = campo(); if (G.slow > 0) { G.slow -= dt * .75; k = Math.min(k, .22); S.cam.fov += ((F0 === 58 ? 48 : 30) - S.cam.fov) * dt * 5; S.cam.updateProjectionMatrix(); } else if (Math.abs(S.cam.fov - F0) > .1) { S.cam.fov += (F0 - S.cam.fov) * dt * 4; S.cam.updateProjectionMatrix(); }
   // Sin nadie suelto se acelera. Con la policía cargando detenidos, un poco menos para que se vea.
   const libre = !s.th.some(t => s.live(t)), quiet = libre && !s.police, traslado = libre && s.police && s.wi >= G.L.waves.length; G.acc += Math.min(dt, .1) * k * (!k ? 1 : quiet ? 3 : traslado ? 1.8 : 1);
   while (G.acc >= .05 && !s.over) { G.s0 = G.s1; s.step(.05); G.acc -= .05; for (const e of s.ev) onEv(e); s.ev = []; G.s1 = foto(s); if (s.t - G.lastSnap >= .1 - 1e-6) { G.lastSnap = s.t; G.frames.push(G.s1); } }
@@ -120,7 +120,7 @@ export function nightTick(dt) {
   const sn = mezcla(G.s0 || G.s1, G.s1, Math.max(0, Math.min(1, G.acc / .05))); if (V.sir) for (const q in V.sir) V.sir[q] -= dt * k; V.sync(sn, dt * Math.max(k, .0001), V.t + dt * (k || 0), 1);
   const st = s.isOn('tormenta'), nb = s.isOn('niebla'); S.storm += ((st ? 1 : 0) - S.storm) * dt * .8; S.haze += ((nb ? 1 : 0) - S.haze) * dt * .8; S.setNight(1); A.loop('rain', st ? .5 : 0); if (st && Math.random() < dt * .09) { S.lightning(); setTimeout(() => A.play('thunder', .9, .8 + Math.random() * .3), 500 + Math.random() * 1200); } if (s.src === 'ups' && (G.bp = (G.bp || 0) - dt) < 0) { G.bp = 2.4; A.beep(); }
   const dang = Math.max(0, ...s.th.filter(t => s.live(t)).map(t => t.st === 'roba' || t.carry.length ? 1 : t.inside ? .8 : s.inLot(t) ? .45 : .15)); A.drone(k ? dang : 0); A.loop('heart', dang >= .8 && k ? .5 : 0); S.grade.uniforms.pulse.value += ((dang >= .8 && !calma() ? .35 + .2 * Math.sin(V.t * 5) : 0) - S.grade.uniforms.pulse.value) * dt * 4;
-  camara(sn, s, dt); hudNight(s); carteles(sn, dt); if (s.over) results();
+  camara(sn, s, dt); hudNight(s); carteles(sn, dt); if (s.over) G.tutor ? G.tutor.fin() : results();
 }
 // El piso y el encuadre siguen a quien ya se descubrió. Quien no fue visto no mueve la cámara.
 function camara(sn, s, dt) {
@@ -151,5 +151,5 @@ function hudNight(s) {
 export function instalarNoche() {
   $('spd').onclick = e => { const b = e.target.closest('[data-s]'); if (b) speed(+b.dataset.s); }; $('nView').onclick = phone; $('nSeg').onclick = () => G.seg >= 0 ? seguir(G.seg) : seguir(); pintarSeguir();
   for (const [i, a] of Object.entries({ aSir: 'sirena', aLuz: 'luces', aVoz: 'voz', a911: '911' })) $(i).onclick = () => action(a);
-  $('ftabs').onclick = e => { const b = e.target.closest('button'); if (b) { G.feed = +b.dataset.i; G.feedPin = performance.now(); A.tick(); feedTabs(); } }; $('scr').onclick = () => camFull(true); $('kx').onclick = () => camFull(false);
+  $('ftabs').onclick = e => { const b = e.target.closest('button'); if (b) { G.feed = +b.dataset.i; G.feedPin = performance.now(); A.tick(); feedTabs(); } }; $('scr').onclick = () => { if (!G.tutor || G.tutor.deja('camara')) camFull(true); }; $('kx').onclick = () => camFull(false);
 }

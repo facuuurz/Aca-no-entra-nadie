@@ -40,13 +40,13 @@ export function dondeEsta(g, d) {
   const abajo = g.L.rooms.filter(q => !q.up), f = Math.max(...abajo.map(q => q.z + q.d)), b = Math.min(...abajo.map(q => q.z)); return d.z > f - .05 ? 'Frente' : d.z < b + .05 ? 'Fondo' : d.x < 0 ? 'Costado izquierdo' : 'Costado derecho';
 }
 // Parte previo a la noche. Los avisos ordenan de grave a leve y nunca impiden empezar.
-export function resumen(g, save, L) {
+export function resumen(g, save, L, flojas = true) {
   const hay = t => save.devices.some(d => d.t === t), cu = f => save.devices.filter(d => f(DEV[d.t])).length, ev = k => L.ev.some(e => e[0] === k), viene = p => L.waves.some(w => THIEF[w[0]].perk.includes(p)), av = [];
   const cam = cu(D => D.cam), sen = cu(D => D.sens), h = autonomia(save), ac = accesos(g, save), mal = ac.filter(a => a.n === 2), wifi = save.devices.some(d => DEV[d.t].net === 'wifi');
   const mete = (gr, m) => av.push({ g: gr, m });
   if (!save.devices.length) mete(2, 'No instalaste nada. Van a entrar como por su casa.');
   else { if (!cam && !sen) mete(2, 'Sin cámaras ni sensores no te vas a enterar de que entraron.'); else if (!cam) mete(1, 'Sin cámaras no juntás pruebas: cada detenido paga menos.'); }
-  if (mal.length) mete(2, (mal.length === 1 ? 'Una entrada quedó regalada: ' : mal.length + ' entradas quedaron regaladas: ') + mal.slice(0, 3).map(a => lugarDe(g, a.o).toLowerCase()).join(', ') + (mal.length > 3 ? ' y más' : '') + '.');
+  if (flojas && mal.length) mete(2, (mal.length === 1 ? 'Una entrada quedó regalada: ' : mal.length + ' entradas quedaron regaladas: ') + mal.slice(0, 3).map(a => lugarDe(g, a.o).toLowerCase()).join(', ') + (mal.length > 3 ? ' y más' : '') + '.');
   if (ev('apagon') && !hay('ups') && !hay('generador') && !hay('solar')) mete(2, 'Hoy se corta la luz y no tenés UPS ni generador.');
   if (viene('cortaluz') && !hay('gabinete') && !hay('solar')) mete(1, 'Viene uno que corta la luz y el medidor está sin gabinete.');
   if (viene('hackea') && wifi && !hay('poe') && !hay('firewall')) mete(1, 'Viene una hacker y tus equipos WiFi no tienen protección.');
