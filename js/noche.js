@@ -113,7 +113,8 @@ export function abandonar() { const { S, V } = G; S.cam.clearViewOffset(); S.exK
 // ---------- cada cuadro
 export function nightTick(dt) {
   const { S, V, L, grid } = G, s = G.sim; let k = G.sp; const F0 = campo(); if (G.slow > 0) { G.slow -= dt * .75; k = Math.min(k, .22); S.cam.fov += ((F0 === 58 ? 48 : 30) - S.cam.fov) * dt * 5; S.cam.updateProjectionMatrix(); } else if (Math.abs(S.cam.fov - F0) > .1) { S.cam.fov += (F0 - S.cam.fov) * dt * 4; S.cam.updateProjectionMatrix(); }
-  const quiet = !s.th.some(t => s.live(t)) && !s.police; G.acc += Math.min(dt, .1) * k * (quiet && k ? 3 : 1);
+  // Sin nadie suelto se acelera. Con la policía cargando detenidos, un poco menos para que se vea.
+  const libre = !s.th.some(t => s.live(t)), quiet = libre && !s.police, traslado = libre && s.police && s.wi >= G.L.waves.length; G.acc += Math.min(dt, .1) * k * (!k ? 1 : quiet ? 3 : traslado ? 1.8 : 1);
   while (G.acc >= .05 && !s.over) { G.s0 = G.s1; s.step(.05); G.acc -= .05; for (const e of s.ev) onEv(e); s.ev = []; G.s1 = foto(s); if (s.t - G.lastSnap >= .1 - 1e-6) { G.lastSnap = s.t; G.frames.push(G.s1); } }
   // Entre dos pasos de 50 ms se dibuja la posición intermedia: el movimiento no depende de los cuadros por segundo.
   const sn = mezcla(G.s0 || G.s1, G.s1, Math.max(0, Math.min(1, G.acc / .05))); if (V.sir) for (const q in V.sir) V.sir[q] -= dt * k; V.sync(sn, dt * Math.max(k, .0001), V.t + dt * (k || 0), 1);

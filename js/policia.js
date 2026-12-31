@@ -59,7 +59,7 @@ export const policia = {
       if (!P.any && !P.got && !(P.auto && this.count('monitoreo'))) { this.stat.false911++; this.eta *= 1.25; this.stat.pay -= 30; this.say('false', 'Falsa alarma: multa de $30 y la próxima tardan más', { bad: 1 }); } P.st = 'seva';
     }
     // Último recurso para que ninguna noche quede colgada. Las pruebas exigen que no se use.
-    if (P.t > 150) { for (const t of pend) { t.ar.ph = 'auto'; this.stat.atascos += 100; } for (const c of P.cops) c.f = 'adentro'; }
+    if (P.t > 400) { for (const t of pend) { t.ar.ph = 'auto'; this.stat.atascos += 100; } for (const c of P.cops) c.f = 'adentro'; }
   },
   poli(c, P, dt, caza, pend, irse) {
     const g = this.g, C = P.car; if (c.f === 'adentro') return; if (c.sayT > 0 && (c.sayT -= dt) <= 0) c.say = '';

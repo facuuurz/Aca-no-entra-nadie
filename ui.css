@@ -67,7 +67,7 @@ aside,#cards,#mnBody,#res{scrollbar-width:thin;scrollbar-color:#6b685c transpare
 #pie{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:flex-end;gap:14px;padding:0 var(--sr) var(--sb) var(--sl);pointer-events:none}#pie>*{pointer-events:auto}
 #dock{flex:0 1 auto;max-width:calc(100% - 386px)}
 #barra{display:flex;align-items:stretch;gap:4px}#barra>button{flex:none}#barra>button,#tabs button,#deshacer button{background:var(--n);border:1px solid var(--lin);min-height:44px;font:700 1rem/1 var(--cd);display:flex;align-items:center;gap:7px;padding:0 11px;white-space:nowrap;border-radius:4px}
-#barra button:hover:not(:disabled){background:var(--n3)}#tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-radius:4px}#tabs button{flex:none;color:var(--dim)}#tabs button.on{background:var(--y);color:var(--tinta)}
+#barra button:hover:not(:disabled):not(.on){background:var(--n3)}#tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-radius:4px}#tabs button{flex:none;color:var(--dim)}#tabs button.on{background:var(--y);color:var(--tinta)}
 #bCat{color:var(--y)}#bCat .ico{transition:transform .2s}#bCat[aria-expanded=false] .ico{transform:rotate(180deg)}
 #barra #bFil.on{background:var(--ink);color:#111}#bTal .cant{background:var(--g);color:#05210f;border-radius:9px;padding:2px 6px;font-size:.85rem}#deshacer{display:flex;gap:2px;margin-left:auto;flex:none}#deshacer button:disabled{opacity:.4;cursor:default}
 #cuerpo{margin-top:5px;padding:7px;width:fit-content;max-width:100%}.plegado #cuerpo{display:none}.plegado #tabs button{color:var(--ink);background:var(--n)}

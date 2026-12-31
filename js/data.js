@@ -164,7 +164,7 @@ export const THIEF = {
     say: ['Sin señal, ¿no?', 'Lo armé yo solo', 'Ma, estoy trabajando'], ex: 'Era una auditoría de seguridad gratuita.' },
   grafo: { tier: 2, n: 'La Grafo', m: 'Female_Adult_14', sp: 1.6, br: 1.1, sk: 1, cap: 1, perk: ['aerosol'], bio: 'Artista urbana. Toda cámara que ve, la pinta.', walk: 'walk_neutral',
     say: ['Tu cámara necesitaba color', 'Arte efímero', 'Fssss'], ex: 'Es una intervención artística, no lo entendés.' },
-  sombra: { tier: 3, n: 'La Sombra Elegante', m: 'Business_Male_01', sp: 1.6, br: 1.5, sk: 1.35, cap: 2, perk: ['silencioso', 'experto'], bio: 'Prefiere objetos de valor. Critica tu decoración mientras tanto.', walk: 'walk_cool',
+  sombra: { tier: 3, n: 'La Sombra Elegante', m: 'Business_Male_01', fza: 40, sp: 1.6, br: 1.5, sk: 1.35, cap: 2, perk: ['silencioso', 'experto'], bio: 'Prefiere objetos de valor. Critica tu decoración mientras tanto.', walk: 'walk_cool',
     say: ['Qué cortinas, por Dios', 'Amateur', 'El sillón no combina'], ex: 'Lo robé para salvarlo de esa pared.' },
   pocho: { tier: 1, n: 'Pocho Batata', m: 'Male_Adult_09', tint: '#c47a3a', sp: 1.45, br: .8, sk: .95, cap: 1, perk: [], bio: 'Trajo la escalera, se olvidó la bolsa.', walk: 'walk_slow',
     say: ['¿Esta era la casa?', 'Ya vengo, me olvidé algo', 'Yo empujo, ¿no?'], ex: 'La puerta decía tire. Ahí me di cuenta.' },
@@ -172,7 +172,7 @@ export const THIEF = {
     say: ['Tu WiFi se llama «Familia Pérez»', 'Dos minutos y es mía', '¿admin y admin? Por favor'], ex: 'Les dejé un informe con todas las fallas.' },
   mono: { tier: 3, n: 'El Mono Cornisa', m: 'Male_Adult_18', tint: '#39404f', sp: 1.75, br: 1.15, sk: 1.05, cap: 1, perk: ['trepa', 'silencioso'], bio: 'Nunca usó una puerta. Va siempre por arriba.', walk: 'walk_fast',
     say: ['La planta baja es para turistas', 'Qué linda terraza', 'Shhh, estoy en la cornisa'], ex: 'Subí a mirar las estrellas.' },
-  profe: { tier: 3, n: 'El Profesor Ganzúa', m: 'Business_Male_04', sp: 1.5, br: 1.6, sk: 1.5, cap: 2, perk: ['cortaluz', 'aerosol', 'bife', 'experto', 'aprende'], bio: 'Dio clases en tres cárceles. Estudió tu casa: ignora la mitad de lo que más usaste.', walk: 'walk_neutral',
+  profe: { tier: 3, n: 'El Profesor Ganzúa', m: 'Business_Male_04', fza: 40, sp: 1.5, br: 1.6, sk: 1.5, cap: 2, perk: ['cortaluz', 'aerosol', 'bife', 'experto', 'aprende'], bio: 'Dio clases en tres cárceles. Estudió tu casa: ignora la mitad de lo que más usaste.', walk: 'walk_neutral',
     say: ['Clase magistral', 'Página 47: la siesta', 'Tomen nota'], ex: 'Reprobado. Me reprobaron.' },
 };
 export const PERK = {
