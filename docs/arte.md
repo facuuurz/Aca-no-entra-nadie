@@ -1,10 +1,12 @@
 # Dirección de arte y perfil 3D
 
-El barrio se reconoce desde dos distancias. Desde el timbre, el mástil con el paño celeste y blanco acompaña el viento en las cuatro primeras casas. Desde arriba, el sendero entre los canteros señala el ingreso. La guirnalda se apaga con la energía de la casa. El color de las flores cambia entre propiedades. La iluminación nocturna separa sombras azuladas de ventanas cálidas y la cámara conserva su propia escala de grises. El movimiento reducido detiene el viento, la onda de cobertura, el rebote al instalar y los relámpagos. No se garantiza la supresión de todos los destellos.
+> Notas de la versión anterior. Las mediciones actuales están en [rendimiento](rendimiento.md).
+
+El barrio se reconoce desde dos distancias. Desde el timbre, el mástil con el paño celeste y blanco acompaña el viento en las cuatro primeras casas. Desde arriba, el sendero entre los canteros señala el ingreso. El color de las flores cambia entre propiedades. La iluminación nocturna separa sombras azuladas de ventanas cálidas y la cámara conserva su propia escala de grises. El movimiento reducido detiene el viento, la onda de cobertura, el rebote al instalar y los relámpagos. No se garantiza la supresión de todos los destellos.
 
 ## Decisiones
 
-- La [documentación de InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) explica el límite entre capacidad y cantidad activa. Los canteros y las bombitas usan dos lotes por fachada con capacidad calculada según sus medidas. Se liberan sus buffers al salir. No hay modelos externos nuevos.
+- La [documentación de InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) explica el límite entre capacidad y cantidad activa. Los canteros usan un lote por fachada con capacidad calculada según sus medidas. Se liberan sus buffers al salir. No hay modelos externos nuevos.
 - En calidad baja se evita crear los pases de bloom. El cielo se dibuja detrás de los opacos aprovechando el test de profundidad. En planificación estable se conservan mapas de sombras hasta modificar la instalación o cambiar el piso. Se vuelven a calcular con guardianes o de noche. La desactivación de N8AO conmuta al RenderPass convencional.
 - La miniatura de vigilancia pide una imagen al cambiar de señal y luego a intervalos de tiempo simulado de al menos 1/8 s en baja o 1/15 s en los otros perfiles. Se evita renderizar una miniatura sin superficie visible. La pantalla completa dibuja a la frecuencia de la escena.
 - Los extremos de cada gota comparten el mismo reinicio vertical. Antes, cuando un extremo volvía al cielo, el otro quedaba en el suelo. En personajes se reinicia el clip común al pasar de saltar a robar para evitar que conserve una pose congelada.
