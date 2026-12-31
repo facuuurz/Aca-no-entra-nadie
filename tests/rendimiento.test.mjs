@@ -21,4 +21,10 @@ test('el ajuste baja cuando hace falta, vuelve a subir y no oscila', () => {
   a = nuevo(); corre(a, 900, 4, () => 27); const c = a.cambios; assert.ok(a.i > 0 && c <= 16, `media hora justo en el límite: ${c} cambios`);
   a = nuevo(); corre(a, 60, 40, () => 1); assert.ok(a.i <= 1, 'si el límite es el procesador no sacrifica nitidez');
 });
-test('la lista de modulepreload está al día (node tools/modulos.mjs)', async () => { const { bloque, actual } = await import('../tools/modulos.mjs'); assert.equal(actual(), bloque()); });
+test('modulepreload y archivos.json están al día (si falla: node tools/modulos.mjs)', async () => {
+  const { bloque, actual, archivos, listaActual } = await import('../tools/modulos.mjs'); assert.equal(actual(), bloque()); assert.ok(listaActual() === archivos(), 'archivos.json quedó viejo'); JSON.parse(listaActual());
+});
+test('el manifest apunta a íconos reales y el ZIP lleva lo que hace falta sin conexión', () => {
+  const m = JSON.parse(lee('manifest.webmanifest')); for (const i of m.icons) { const b = lee(i.src); assert.equal(b.toString('latin1', 1, 4), 'PNG'); assert.equal(b.readUInt32BE(16) + 'x' + b.readUInt32BE(20), i.sizes); }
+  assert.ok(m.icons.some(i => i.purpose === 'maskable')); const z = String(lee('tools/build.py')); for (const f of ['sw.js', 'manifest.webmanifest', 'archivos.json']) assert.ok(z.includes(f), f);
+});
