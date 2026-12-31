@@ -7,6 +7,7 @@ let LIB;
 export async function loadAnims() { if (LIB) return LIB; const a = await glb('p/anims'); LIB = {}; for (const c of a.animations) LIB[c.name] = c; return LIB; }
 const maskDone = new Map(), DAMA = /Female/;
 const MOVIL = new Set(['quieto', 'camina', 'sigilo', 'corre', 'escoltado', 'escolta', 'miraCam', 'suelta', 'susto', 'tropieza']);
+const QUIETAS = new Set(['trepa', 'baja', 'salta', 'cruza', 'descuelga', 'vuela', 'desliza', 'aterriza']); // el cuerpo no marcha: manda la pose
 export class Person {
   constructor(o) { this.o = o; this.g = new T.Group(); this.cur = null; this.k = 'quieto'; this.T = Math.random() * 9; this.te = 0; this.ac = {}; this.x = {}; this.h0 = { an: 'quieto' }; this.lod = 0; this.deb = 0; this.caida = 0; this.vv = 0; this.aa = 0; this.ww = 0; }
   async init() {
@@ -32,7 +33,7 @@ export class Person {
     // velocidad, aceleración y giro medidos sobre lo que de verdad se movió
     const ry = this.g.rotation.y; if (this.gx == null) { this.gx = g.x; this.gz = g.z; this.gr = ry; this.vv = 0; } let dx = g.x - this.gx, dz = g.z - this.gz, v = Math.hypot(dx, dz) / dt; if (v > 9) { v = this.vv; c.suelta(); } this.gx = g.x; this.gz = g.z; const w = ang(ry - this.gr) / dt; this.gr = ry;
     this.aa = damp(this.aa, clamp((v - this.vv) / dt, -9, 9), 6, dt); this.vv = damp(this.vv, v, 18, dt); this.ww = damp(this.ww, clamp(w, -6, 6), 8, dt);
-    const anda = this.enMarcha = !FONDO[k] && k !== 'trepa' && k !== 'baja' && k !== 'salta'; this.marcha.paso(anda ? v : 0, dt); if (!anda) this.marcha.mov = 0;
+    const anda = this.enMarcha = !FONDO[k] && !QUIETAS.has(k); this.marcha.paso(anda ? v : 0, dt); if (!anda) this.marcha.mov = 0;
     for (const n in this.ac) { const q = this.ac[n]; if (!q.lo) q.w = damp(q.w, q === this.fondo ? 1 : 0, k === 'estornuda' ? 12 : 7, dt); if (q.w < .004) q.w = q === this.fondo ? .01 : 0; }
     this.pesos(); this.mx.update(dt);
     // canales

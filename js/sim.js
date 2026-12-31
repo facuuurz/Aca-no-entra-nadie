@@ -17,7 +17,7 @@ export function upsWh(niveles) { return niveles.reduce((a, lv) => a + [DEV.ups.w
 
 export class Sim {
   constructor(L, S, seed = 1) {
-    this.L = L; this.S = S; this.dif = L.dif ?? L.id; this.ver = 0; this.g = new Grid(L); this.t = 0; this.seed = seed * 7919 + 13; this.ev = []; this.th = []; this.wi = 0; this.over = false; for (const p of this.g.ports) if (p.a < 0 || p.b < 0) console.warn('portal fuera del plano', L.id, p.o);
+    this.L = L; this.S = S; this.dif = L.dif ?? L.id; this.ver = 0; this.pausa = 0; this.pausas = []; this.g = new Grid(L); this.t = 0; this.seed = seed * 7919 + 13; this.ev = []; this.th = []; this.wi = 0; this.over = false; for (const p of this.g.ports) if (p.a < 0 || p.b < 0) console.warn('portal fuera del plano', L.id, p.o);
     this.inventory = new Map();
     this.mejor = new Map();
     for (const d of S.devices) { this.inventory.set(d.t, (this.inventory.get(d.t) || 0) + 1); this.mejor.set(d.t, Math.max(this.mejor.get(d.t) || 1, nv(d))); }
@@ -34,7 +34,7 @@ export class Sim {
     this.mobs = [];
     for (const d of this.dev) if (['perro', 'garita', 'aspiradora', 'dron', 'gansos'].includes(d.t)) for (let k = 0; k < (d.t === 'gansos' ? 3 : 1); k++)
       this.mobs.push({ t: d.t, d, k, hx: d.x + (k === 1 ? 1 : 0), hz: d.z + (k === 2 ? 1 : 0), x: d.x + (k === 1 ? .8 : 0), z: d.z + (k === 2 ? .8 : 0), y: 0, r: d.r || 0, st: 'casa', path: [], pi: 1, rp: 0, busy: 0, an: 'quieto' });
-    this.evs = L.ev.map(e => ({ k: e[0], a: e[1], b: e[1] + e[2], on: false })); this.total = this.loot.reduce((a, l) => a + l.v, 0);
+    this.evs = L.ev.map(e => ({ k: e[0], a: e[1], d: e[2], on: false })); this.total = this.loot.reduce((a, l) => a + l.v, 0);
     this.fav = Object.entries(S.used || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); this.meter = [-L.lot[0] / 2 + 1.2, L.lot[1] / 2 - .4]; this.meterCut = 0;
     const X = this.count('gabinete'); this.meterT = 5 + (X ? 16 + (this.lv('gabinete') > 1 ? 10 : 0) : 0);
     this.power(0);
@@ -295,12 +295,20 @@ export class Sim {
   // persianas y cerraduras inteligentes se vuelven a cerrar solas
   recierra(dt) { for (const o of this.g.ops) { if (!o.open || (o.t !== 'window' && o.t !== 'sliding' && o.t !== 'door')) continue; const d = o.devs.find(d => (d.t === 'persiana' || d.t === 'smart') && d.ok); if (!d) continue; if (this.th.some(t => this.live(t) && Math.hypot(t.x - o.x, t.z - o.z) < 1.6)) { d.reT = 0; continue; } d.reT = (d.reT || 0) + dt; if (d.reT > 5) { d.reT = 0; o.open = false; this.ver++; this.aporta(d.t, 12, d); this.say('ok', this.opName(o.i) + (d.t === 'persiana' ? ': bajó la persiana otra vez' : ': se volvió a trabar sola')); } } }
   step(dt) {
-    if (this.over) return; this.t += dt; for (const e of this.evs) { const on = this.t >= e.a && this.t < e.b; if (on !== e.on) { e.on = on; if (e.k === 'apagon') this.gridOn = !on; if (e.k === 'internet') { this.netOn = !on; } this.say('event', on ? EVENT[e.k][0] : 'Terminó: ' + EVENT[e.k][0].toLowerCase(), { e: e.k, on, bad: on }); } }
+    if (this.over) return; this.t += dt; this.esperar(dt); const T = this.reloj(); for (const e of this.evs) { if (e.t0 == null && T >= e.a) e.t0 = this.t; const on = e.t0 != null && this.t < e.t0 + e.d; if (on !== e.on) { e.on = on; if (e.k === 'apagon') this.gridOn = !on; if (e.k === 'internet') { this.netOn = !on; } this.say('event', on ? EVENT[e.k][0] : 'Terminó: ' + EVENT[e.k][0].toLowerCase(), { e: e.k, on, bad: on }); } }
     for (const k in this.cds) if (this.cds[k] > 0) this.cds[k] -= dt; if (this.lights > 0) this.lights -= dt; this.power(dt);
-    while (this.wi < this.L.waves.length && this.t >= this.L.waves[this.wi][1]) this.spawn(this.L.waves[this.wi++][0]);
+    while (this.wi < this.L.waves.length && !this.hayPolicia() && T >= this.L.waves[this.wi][1]) this.spawn(this.L.waves[this.wi++][0]);
     this.devices(dt); this.recierra(dt); for (const t of this.th) this.thief(t, dt); for (const m of this.mobs) this.mob(m, dt); this.ruidos.length = 0; this.cops(dt); this.juntos(dt);
-    if (this.wi >= this.L.waves.length && this.th.every(t => !this.live(t)) && (!this.police || this.police.st === 'viene' && !this.police.retiro) && !this.th.some(t => t.st === 'detenido' && t.ar?.ph !== 'auto')) { this.endT = (this.endT || 0) + dt; if (this.endT > 2.5) this.finish(); } if (this.t > this.L.dur + 130) this.finish();
+    if (this.wi >= this.L.waves.length && this.th.every(t => !this.live(t)) && (!this.police || this.police.st === 'viene' && !this.police.retiro) && !this.th.some(t => t.st === 'detenido' && t.ar?.ph !== 'auto')) { this.endT = (this.endT || 0) + dt; if (this.endT > 2.5) this.finish(); } if (this.t > this.L.dur + this.pausa + 130) this.finish();
   }
+  // Con el patrullero en la puerta no llega nadie más. La noche espera y después sigue con las mismas distancias.
+  hayPolicia() { const P = this.police; return !!P && P.st !== 'viene' && !P.retiro; }
+  esperar(dt) {
+    if (!this.hayPolicia() || this.wi >= this.L.waves.length) { this.visita = 0; return; } this.pausa += dt; const u = this.pausas.at(-1);
+    if (this.visita) u[1] = this.t; else { this.visita = 1; this.pausas.push([this.t - dt, this.t]); this.say('espera', 'Hay un patrullero en la puerta. Los demás están dando vueltas a la manzana'); }
+  }
+  // Hora de la noche, sin contar las visitas de la policía
+  reloj(t = this.t) { let r = t; for (const [a, b] of this.pausas) if (t > a) r -= Math.min(t, b) - a; return r; }
   // Nadie se superpone: ladrones, policías y vigilador se corren entre sí. El que trabaja queda firme.
   juntos(dt) {
     const L = [], g = this.g, uy = e => (g.up(e.x) ? 1 : 0); for (const t of this.th) if (t.st !== 'fin' && !['sube', 'trepa', 'salta'].includes(t.st) && !t.aire && !['sube', 'auto', 'escolta', 'esposa'].includes(t.ar?.ph)) L.push({ e: t, r: .25, uy: uy(t), fijo: t.st !== 'anda' || t.fall > 0, fant: t.fant });

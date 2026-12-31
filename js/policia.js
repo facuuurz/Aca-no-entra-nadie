@@ -51,12 +51,12 @@ export const policia = {
       if (P.eta <= 0) { P.st = 'aca'; P.t = P.tc = P.got = 0; C.x = 0; C.k = 1; P.cops = [-.35, .55].map((dx, i) => cuerpo({ i, f: 'baja', k: -.18 * i, x: dx, z: C.z - .35, x0: dx, y: 0, r: Math.PI, path: [], pi: 1, rp: 0, an: 'bajaAuto', vis: 1 })); P.any = P.retiro || this.th.some(t => this.live(t) && this.near(t)); this.say('cops', P.retiro ? 'Llegó el móvil' : 'Llegó el patrullero'); if (!P.retiro) for (const t of this.th) if (this.live(t) && !t.flee && this.near(t)) { t.fear = 100; this.flee(t, 'policía'); } }
       return;
     }
-    if (P.st === 'seva') { P.tv = (P.tv || 0) + dt; C.x = -2.4 * P.tv * P.tv; C.k = Math.max(0, 1 - P.tv / 3.6); if (P.tv > 3.6) { this.police = null; this.pcd = 3 + this.dif * 3; this.say('copsgo', ''); } return; }
+    if (P.st === 'seva') { P.tv = (P.tv || 0) + dt; C.x = -2.4 * P.tv * P.tv; C.k = Math.max(0, 1 - P.tv / 3.6); if (P.tv > 3.6) { this.police = null; this.pcd = 3 + this.dif * 3 + (P.falsa ? 12 : 0); this.say('copsgo', ''); } return; }
     P.t += dt; const tope = g.off ? 36 : 26, quedan = this.th.filter(t => this.live(t) && this.near(t)), caza = !P.retiro && quedan.length && P.tc < tope && (P.tc < 14 || quedan.some(t => t.known)); if (caza || P.tc < 1) P.tc += dt;
-    const ya = this.wi >= this.L.waves.length && !this.th.some(t => this.live(t)), irse = !caza && !pend.length && (P.tc >= tope || P.t > 14 || ya || P.retiro);
+    const ya = this.wi >= this.L.waves.length && !this.th.some(t => this.live(t)), irse = !caza && !pend.length && (P.tc >= tope || P.t > (P.any || P.got ? 14 : 5) || ya || P.retiro);
     for (const c of P.cops) this.poli(c, P, dt, caza, pend, irse);
     if (P.cops.every(c => c.f === 'adentro')) {
-      if (!P.any && !P.got && !(P.auto && this.count('monitoreo'))) { this.stat.false911++; this.eta *= 1.25; this.stat.pay -= 30; this.say('false', 'Falsa alarma: multa de $30 y la próxima tardan más', { bad: 1 }); } P.st = 'seva';
+      if (!P.any && !P.got && !(P.auto && this.count('monitoreo'))) { P.falsa = 1; this.stat.false911++; this.eta *= 1.25; this.stat.pay -= 30; this.say('false', 'Falsa alarma: multa de $30 y la próxima tardan más', { bad: 1 }); } P.st = 'seva';
     }
     // Último recurso para que ninguna noche quede colgada. Las pruebas exigen que no se use.
     if (P.t > 400) { for (const t of pend) { t.ar.ph = 'auto'; this.stat.atascos += 100; } for (const c of P.cops) c.f = 'adentro'; }

@@ -44,7 +44,7 @@ export const PLANES = ['sensores', 'trabas', 'guardianes', 'mixta'];
 export function defender(level, save, seed, demora = 1, mira = null) {
   const s = new Sim(level, save, seed); let n = 0;
   while (!s.over) {
-    s.step(.05); if (++n > (level.dur + 131) * 20) throw Error(`${level.n}/${seed}: noche sin fin`);
+    s.step(.05); if (++n > (level.dur + s.pausa + 131) * 20) throw Error(`${level.n}/${seed}: noche sin fin`);
     if (demora && n % (20 * demora) === 0 && s.th.some(t => s.live(t) && t.seen > 0 && !t.flee)) { s.act('911'); s.act('sirena'); s.act('luces'); s.act('voz'); }
     if (mira) mira(s); s.ev.length = 0;
   }
