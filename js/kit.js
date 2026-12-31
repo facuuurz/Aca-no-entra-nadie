@@ -24,6 +24,8 @@ const aliviar = g => {
   });
   for (const [v, f] of ya) if (v !== f) v.data.close?.(); return g;
 };
+// Al cambiar de casa se vacía la memoria de video de texturas: la que haga falta de nuevo se sube sola desde la imagen ya bajada.
+export function soltarTexturas() { for (const t of texs.values()) t.dispose(); for (const p of cache.values()) p.then(g => g.scene.traverse(o => { if (o.isMesh) for (const k of MAPAS) o.material[k]?.dispose(); })); }
 export const glb = p => { if (!cache.has(p)) cache.set(p, dec.then(() => gl.loadAsync('assets/' + p + '.glb')).then(leerNiveles).then(g => p === 'm/bush' ? vestir(g) : g).then(aliviar).catch(e => { console.warn('Falta', p, e); return { scene: new T.Group(), animations: [] }; })); return cache.get(p); };
 export const hdr = p => new HDRLoader(manager).loadAsync('assets/t/' + p + '.hdr').then(t => { t.mapping = T.EquirectangularReflectionMapping; return t; });
 const SC = { grass: 3.2, grass2: 3, asphalt: 4, sidewalk: 2, path: 2, stucco: 2.6, plaster: 3, brick: 1.7, conc: 3.2, roof: 2.2, roofg: 2.4, wood: 2.4, herring: 1.8, terrazzo: 2.2, tiles: 1.6, marble: 3, gravel: 2, door: 1.1, clad: 2.2, stone: 2, metal: 2 };

@@ -1,5 +1,5 @@
 // Construye la casa, el lote y el barrio a partir del plano del nivel
-import { T, pbr, std, Quads, prop, mesh, glb, textTex, mulberry, bake, BGU } from './kit.js';
+import { T, pbr, std, Quads, prop, mesh, glb, textTex, mulberry, bake, BGU, soltarTexturas } from './kit.js';
 import { OBJ, objeto } from './objetos3d.js';
 import { RoundedBoxGeometry } from './rbox.js';
 import { FH } from './sim.js';
@@ -130,7 +130,7 @@ export async function buildWorld(L, g, Q) {
   const inner = []; for (const i of L.lit.slice(0, Q.inner)) { const r = L.rooms[i], l = new T.PointLight('#ffb870', 0, 13, 1.7); l.position.set(g.rx(r.x + r.w / 2), 2.25 + (r.up ? FH : 0), r.z + r.d / 2); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -.004; l.shadow.normalBias = .04; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; G.add(l); const bulb = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffcf96', emissiveIntensity: 4 }); const b = mesh(new T.SphereGeometry(.14, 16, 12), bulb, l.position.x, l.position.y + .25, l.position.z, false); G.add(b); if (!D) roof.add(mesh(new T.CylinderGeometry(.006, .006, .3, 5), mats.cut, l.position.x, 2.72, l.position.z, false)); inner.push({ l, bulb, b, r, up: !!r.up }); }
   for (const V of ops) for (const o of [V.leaf, V.glass, V.shard, V.sky, V.ring, ...(V.pan || [])]) if (o) o.userData.mueve = 1; for (const o of [...fv, ...lootV, gate, porton, meter, ...lamps.flatMap(l => [l.head, l.cone]), ...inner.map(l => l.b)]) if (o.userData) o.userData.mueve = 1;
   unirFijas(G, [G, ...(D ? [U] : []), roof]);
-  return { quietos: [...fv, ...lootV], U: D ? U : null, upF: D ? fv.filter(o => o.userData.pa) : [], RB: { X0: A0, X1: A1, Z0: B0, Z1: B1, y: D ? FH : 0 }, G, roof, ops, porch, lootV, lamps, inner, meter, porton, gate, hasGate: !!gateH, gap, mats, wind, bounds: { X0, X1, Z0, Z1, lw, ld, zF, fd, gx, H }, FH: CH, dispose() { G.traverse(o => { if (!o.userData.keep) o.geometry?.dispose?.();
+  return { quietos: [...fv, ...lootV], U: D ? U : null, upF: D ? fv.filter(o => o.userData.pa) : [], RB: { X0: A0, X1: A1, Z0: B0, Z1: B1, y: D ? FH : 0 }, G, roof, ops, porch, lootV, lamps, inner, meter, porton, gate, hasGate: !!gateH, gap, mats, wind, bounds: { X0, X1, Z0, Z1, lw, ld, zF, fd, gx, H }, FH: CH, dispose() { soltarTexturas(); G.traverse(o => { if (!o.userData.keep) o.geometry?.dispose?.();
     if (o.isLight || o.isInstancedMesh) o.dispose?.();
     if (o.material?.map?.isCanvasTexture) o.material.map.dispose();
     o.material?.dispose?.(); }); } };
