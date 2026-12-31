@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Sim, Grid, upsWh } from '../js/sim.js';
 import { DEV, THIEF, LEVELS, PROTOCOLS } from '../js/data.js';
 
-const save = (devices = [], protocol = 'manual') => ({ devices, protocol, tech: {}, used: {}, nerf: {} });
+const save = (devices = [], protocol = 'manual') => ({ devices, protocol, used: {}, nerf: {} });
 const simple = (...args) => new Sim(LEVELS[0], save(...args), 1);
 
 test('el catálogo tiene datos operativos, costos, ventajas, límites y mejoras', () => {
@@ -63,7 +63,7 @@ test('la UPS mantiene la cámara hasta agotar su carga y vuelve a cargar', () =>
   s.gridOn = false;
   s.power(1);
   assert.equal(s.src, 'ups');
-  assert.ok(s.wh > 0 && s.wh < upsWh(s.S, 1));
+  assert.ok(s.wh > 0 && s.wh < upsWh([1]));
   assert.ok(s.dev[1].ok);
   s.power(1000);
   assert.equal(s.wh, 0);
@@ -207,12 +207,12 @@ test('las últimas tres casas son defendibles con una red avanzada', () => {
       }
     }
     const tech = { monitoreo: 3, sirena_ext: 2, caja: 3, bloquecitos: 3, cumbia: 3, cerco: 3 };
-    const upgrades = Object.entries(tech).reduce((cost, [t, lv]) =>
-      cost + DEV[t].up.slice(0, lv - 1).reduce((sum, u) => sum + u[1], 0), 0);
+    for (const d of devices) if (tech[d.t]) d.lv = tech[d.t];
+    const upgrades = devices.reduce((cost, d) => cost + DEV[d.t].up.slice(0, (d.lv || 1) - 1).reduce((sum, u) => sum + u[1], 0), 0);
     const price = devices.reduce((cost, d) => cost + DEV[d.t].p, upgrades);
     let wins = 0;
     for (let seed = 1; seed <= 3; seed++) {
-      const s = new Sim(level, { ...save(devices, 'luces'), tech }, seed);
+      const s = new Sim(level, save(devices, 'luces'), seed);
       while (!s.over) {
         s.step(.05);
         if (s.th.some(t => s.live(t) && t.seen > 0 && !t.flee)) {
