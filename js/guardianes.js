@@ -67,7 +67,7 @@ export const guardianes = {
     let T = null, bd = 1e9; for (const t of this.th) { if (!this.percibe(m, t, R)) continue; const d = Math.hypot(t.x - m.x, t.z - m.z); if (d < bd) { bd = d; T = t; } } if (T) { m.ux = T.x; m.uz = T.z; m.sin = 0; } else m.sin = (m.sin || 0) + dt;
     if (T || m.sin < 1.5 && m.ux != null) {
       if (m.st !== 'persigue') { m.st = 'persigue'; this.say('guard', '', { m, th: T }); } m.lk = [m.ux, m.uz]; const D = Math.hypot(m.ux - m.x, m.uz - m.z); if (D > .85) { this.irA(m, m.ux, m.uz, 2.6 * (l > 1 ? 1.3 : 1), PASO.corre, dt, .22); m.an = m.v > 2 ? 'corre' : 'camina'; } else { parar(m, PASO.corre, dt); mirar(m, Math.atan2(m.ux - m.x, m.uz - m.z), dt); mover(g, m, dt); m.an = 'alto'; }
-      if (T) { this.apretar(m, T, l, dt); if (D < 1.75) { m.hold = (m.hold || 0) + dt; if (l === 3 && !this.police) this.call911(true); if (m.hold > 3.6 / E && T.fear > 32 && this.live(T) && !T.y && D < 1.3) { m.hold = 0; if (this.arrest(T, 'El Rubén', -1)) { T.ar.gu = 1; m.ar = T; } } } } return;
+      if (T) { this.apretar(m, T, l, dt); if (D < 1.75) { m.hold = (m.hold || 0) + dt; if (l === 3 && !this.police) this.call911(true); if ((m.hold > 3.6 / E && T.fear > 32 || m.hold > 9) && this.live(T) && !T.y && D < 1.3) { m.hold = 0; if (this.arrest(T, 'El Rubén', -1)) { T.ar.gu = 1; m.ar = T; } } } } return;
     }
     const D = Math.hypot(m.hx - m.x, m.hz - m.z); m.st = D > .4 ? 'vuelve' : 'descansa'; if (D > .4) { this.irA(m, m.hx, m.hz, 1.4, PASO.camina, dt, .2); m.an = 'camina'; } else { parar(m, PASO.camina, dt); mirar(m, m.d.r || 0, dt, 3); mover(g, m, dt); m.an = 'observa'; }
   },
