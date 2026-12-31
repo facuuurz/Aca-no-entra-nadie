@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preparar as prepare, defender } from './ayuda.mjs';
+import { preparar as prepare, defender, PLANES } from './ayuda.mjs';
 import { DEV, LEVELS } from '../js/data.js';
 import { ORDEN, casa } from '../js/campania.js';
 import { mudanza } from '../js/mejoras.js';
@@ -28,7 +28,8 @@ test('campaña sin repetir victorias, con compras, mejoras y adaptación de la b
       let result;
       for (let attempt = 1; attempt <= 8; attempt++) {
         const capital = save.money;
-        prepare(level, save);
+        // Después de dos derrotas prueba otra receta, como haría una persona.
+        prepare(level, save, PLANES[Math.floor((attempt - 1) / 2) * 3 % 4]);
         assert.ok(Number.isSafeInteger(save.money) && save.money >= 0);
         result = defend(level, save, seed + 100 * nights++, interval);
         console.log(interval, seed, level.id, attempt, capital, capital - save.money, result.stars, result.pay);

@@ -81,7 +81,7 @@ test('el arresto recorre todas las fases y nadie se cuenta dos veces', () => {
       s.step(DT); actuar(s); for (const e of s.ev) if (e.k === 'arrest') avisos.set(e.th, (avisos.get(e.th) || 0) + 1); s.ev.length = 0;
       for (const t of s.th) if (t.ar) { const f = fases.get(t) || []; if (f.at(-1) !== t.ar.ph) f.push(t.ar.ph); fases.set(t, f);
         if (t.ar.ph === 'esposa' && t.ar.c >= 0) { const c = s.police.cops[t.ar.c], d = Math.hypot(c.x - t.x, c.z - t.z); assert.ok(Math.abs(d - .52) < .05, 'distancia al esposar ' + d); assert.ok(Math.abs(ang(c.r - t.r)) < .5, 'orientación'); }
-        if (t.ar.ph === 'escolta' && t.ar.k === 0 && t.v > .8) { const c = s.police.cops[t.ar.c], d = s.g.dr(c, t); assert.ok(d < 1.35, 'el policía quedó a ' + d.toFixed(2)); } }
+        if (t.ar.ph === 'escolta' && t.ar.k === 0 && t.v > .8) { const c = s.police.cops[t.ar.c], g = s.g, d = Math.hypot(g.rx(c.x) - g.rx(t.x), c.z - t.z, g.fy(c.x) + (c.y || 0) - g.fy(t.x) - t.y); assert.ok(d < 1.35, 'el policía quedó a ' + d.toFixed(2)); } }
     }
     for (const [t, f] of fases) { total++; assert.equal(avisos.get(t), 1); assert.equal(f.at(-1), 'auto', `${L.n}/${seed} ${t.n}: ${f}`); for (const p of ['rinde', 'esposa', 'escolta', 'sube']) assert.ok(f.includes(p), `${L.n}/${seed} ${t.n} salteó ${p}: ${f}`); assert.ok(f.every(p => orden.includes(p))); }
     assert.equal(s.result.det, fases.size); assert.ok(s.result.atascos < 100);

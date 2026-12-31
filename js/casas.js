@@ -101,7 +101,7 @@ export const LEVELS = [
         };
       } },
     waves: [['grafo', 5], ['delivery', 14], ['tito', 24], ['grafo', 40], ['volta', 48], ['ruth', 54], ['melli', 68], ['melli', 69], ['mono', 70], ['delivery', 88], ['fito', 94]], ev: [['niebla', 30, 50]] },
-  { id: 6, pos: 7, dif: 6, eq: 6, fail: 0.4, n: 'La casa inteligente', sub: 'Parque Industrial', budget: 250, reward: 600, eta: 44, dur: 150, lot: [25, 27], fence: 'muro', style: { wall: 'conc', tint: '#d9dbdc', roof: 'flat', trim: '#15181c', clad: 1 },
+  { id: 6, pos: 7, dif: 6, eq: 6, fail: 0.42, n: 'La casa inteligente', sub: 'Parque Industrial', budget: 250, reward: 600, eta: 44, dur: 150, lot: [25, 27], fence: 'muro', style: { wall: 'conc', tint: '#d9dbdc', roof: 'flat', trim: '#15181c', clad: 1 },
     intro: 'Todo se maneja con el celular, y la hacker lo sabe: abre cerraduras y apaga cámaras desde la vereda. Encima hoy se cae internet.', lit: [0, 3],
     rooms: [R('Estar', -9, 0, 9, 6, 'terrazzo'), R('Hall', 0, 0, 3, 6, 'terrazzo'), R('Sala gamer', 3, 0, 6, 6, 'wood'), R('Cocina', -9, -6, 6, 6, 'marble'), R('Servidores', -3, -6, 4, 6, 'tiles'), R('Suite', 1, -6, 8, 6, 'wood')],
     ops: [O('door', 1.5, 6, 'h', 1), O('window', -5, 6, 'h', 3), O('window', 6, 6, 'h', 2.5), O('sliding', -6, -6, 'h', 3), O('window', -1, -6, 'h', 1), O('window', 5, -6, 'h', 2.5), O('window', -9, 3, 'v', 2), O('window', 9, 3, 'v', 2), O('window', 9, -3, 'v', 1.5), O('sky', -4, 3, 'h', 1), O('arch', 0, 3, 'v', 2.5), O('arch', 3, 3, 'v', 1), O('arch', -6, 0, 'h', 2), O('arch', -1, 0, 'h', 1), O('arch', 1, -3, 'v', 1), O('arch', -3, -3, 'v', 1)],
@@ -114,7 +114,7 @@ export const LEVELS = [
       };
     },
     waves: [['fito', 4], ['grafo', 10], ['tito', 14], ['ruth', 32], ['pocho', 36], ['volta', 40], ['melli', 56], ['pocho', 57], ['delivery', 58], ['grafo', 78], ['ruth', 84], ['tito', 88], ['delivery', 104], ['sombra', 106]], ev: [['internet', 25, 85], ['apagon', 80, 30]] },
-  { id: 7, pos: 8, dif: 7, eq: 7, fail: 0.25, n: 'La mansión del Parque', sub: 'Avenida Rivadavia', budget: 0, reward: 750, eta: 50, dur: 165, lot: [31, 33], fence: 'muro', style: { wall: 'stone', tint: '#efe6d6', roof: 'grey', trim: '#2b2118' },
+  { id: 7, pos: 8, dif: 7, eq: 7, fail: 0.36, n: 'La mansión del Parque', sub: 'Avenida Rivadavia', budget: 300, reward: 750, eta: 50, dur: 165, lot: [31, 33], fence: 'muro', style: { wall: 'stone', tint: '#efe6d6', roof: 'grey', trim: '#2b2118' },
     intro: 'Dos pisos, terraza por todos lados y un ladrón de guante blanco que solo quiere el arte. Cuidá también los techos.', lit: [0, 6, 1],
     rooms: [R('Salón', -12, 0, 10, 8, 'marble'), R('Hall', -2, 0, 4, 8, 'marble'), R('Biblioteca', 2, 0, 10, 8, 'herring'), R('Cocina', -12, -8, 7, 8, 'terrazzo'), R('Galería', -5, -8, 10, 8, 'marble'), R('Suite', 5, -8, 7, 8, 'wood')],
     ops: [O('door', 0, 8, 'h', 1.5), O('window', -8.5, 8, 'h', 2), O('window', -5, 8, 'h', 2), O('window', 5, 8, 'h', 2), O('window', 9, 8, 'h', 2), O('sliding', 0, -8, 'h', 3), O('door', -9, -8, 'h', 1, 'back'), O('window', 8.5, -8, 'h', 2), O('window', -12, 4, 'v', 2), O('window', -12, -4, 'v', 2), O('window', 12, 4, 'v', 2), O('window', 12, -4, 'v', 2), O('sky', 0, 4, 'h', 1.5), O('arch', -2, 4, 'v', 2.5), O('arch', 2, 4, 'v', 2.5), O('arch', 0, 0, 'h', 2.5), O('arch', -8.5, 0, 'h', 2), O('arch', -5, -4, 'v', 1.5), O('arch', 5, -4, 'v', 1.5), O('arch', 8, 0, 'h', 1.5)],
@@ -138,7 +138,7 @@ export const LEVELS = [
         };
       } },
     waves: [['delivery', 4], ['sombra', 8], ['volta', 14], ['grafo', 28], ['tito', 32], ['mono', 33], ['fito', 36], ['sombra', 54], ['melli', 58], ['melli', 59], ['pocho', 60], ['volta', 78], ['delivery', 80], ['sombra', 82], ['ruth', 100], ['tito', 103], ['sombra', 106], ['sombra', 108], ['mono', 120], ['delivery', 122], ['grafo', 124], ['sombra', 126]], ev: [['apagon', 55, 45], ['tormenta', 90, 200]] },
-  { id: 8, pos: 9, dif: 8, eq: 8, fail: 0.25, n: 'El museo secreto', sub: 'Ubicación clasificada', budget: 0, reward: 3000, eta: 52, dur: 185, lot: [29, 33], fence: 'muro', style: { wall: 'conc', tint: '#b9bcc0', roof: 'flat', trim: '#0f1114', clad: 1 },
+  { id: 8, pos: 9, dif: 8, eq: 8, fail: 0.45, n: 'El museo secreto', sub: 'Ubicación clasificada', budget: 900, reward: 3000, eta: 52, dur: 185, lot: [29, 33], fence: 'muro', style: { wall: 'conc', tint: '#b9bcc0', roof: 'flat', trim: '#0f1114', clad: 1 },
     intro: 'La última noche. El Profesor Ganzúa estudió todas tus casas y sabe qué usás. Apagón, tormenta y la banda completa.', lit: [0, 1],
     rooms: [R('Sala Norte', -11, 1, 9, 7, 'marble'), R('Hall', -2, 1, 4, 7, 'marble'), R('Sala Sur', 2, 1, 9, 7, 'marble'), R('Depósito', -11, -8, 6, 9, 'tiles'), R('Sala Central', -5, -8, 10, 9, 'marble'), R('Oficina', 5, -8, 6, 9, 'herring')],
     ops: [O('door', 0, 8, 'h', 1.5), O('window', -6.5, 8, 'h', 3), O('window', 6.5, 8, 'h', 3), O('door', -8, -8, 'h', 1, 'back'), O('sliding', 0, -8, 'h', 3), O('window', 8, -8, 'h', 2), O('window', -11, 4.5, 'v', 2), O('window', 11, 4.5, 'v', 2), O('window', 11, -4, 'v', 1.5), O('sky', 0, -3, 'h', 1.5), O('sky', 6.5, 4, 'h', 1.5), O('arch', -2, 4.5, 'v', 2.5), O('arch', 2, 4.5, 'v', 2.5), O('arch', 0, 1, 'h', 2.5), O('arch', -5, -3, 'v', 1.5), O('arch', 5, -3, 'v', 1.5)],

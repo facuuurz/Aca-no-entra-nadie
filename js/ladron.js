@@ -56,15 +56,15 @@ export const ladron = {
     if (listo && fin < .13 + (th.espera > 1.4 ? .5 : 0)) { const pc = th.path[th.pi - 1], c = th.path[th.pi]; if (!this.ocupado(th, c)) { th.espera = 0; this.cruce(th, pc, c); return; } parar(th, PASO.camina, dt); mover(g, th, dt, { q: 'th' }); th.anim = 'observa'; return; }
     // Los que ya tienen la mano hecha se agachan apenas pisan el terreno
     const huye = !!th.flee, car = this.carga(th), sig = !huye && !car && th.tier > 1 && !(th.known && th.seen > 0) && this.inLot(th), hv = th.carry.length ? Math.max(.5, 1 - this.peso(th) / (th.fza * 2.4)) : 1;
-    let v = th.sp * (huye ? 2.05 : 1) * hv * slow * (sig ? .92 : 1); const fx = Math.sin(th.r), fz = Math.cos(th.r);
+    let cola = 0; let v = th.sp * (huye ? 2.05 : 1) * hv * slow * (sig ? .92 : 1); const fx = Math.sin(th.r), fz = Math.cos(th.r);
     for (const o of this.th) {
       if (o === th || !this.live(o) && !o.ar || o.st === 'fin' || th.fant > 0 || g.up(o.x) !== g.up(th.x)) continue; const ex = o.x - th.x, ez = o.z - th.z, d = Math.hypot(ex, ez); if (d > 1.15 || ex * fx + ez * fz < .35 * d) continue;
       if (o.vx * fx + o.vz * fz < -.25) { th.px = (th.px || 0) + fz * .7; th.pz = (th.pz || 0) - fx * .7; v *= .85; } // de frente, cada uno por su derecha
-      else if (o.i < th.i || o.st !== 'anda') v *= Math.max(.12, Math.min(1, (d - .5) / .6));
+      else if (o.i < th.i || o.st !== 'anda') { v *= Math.max(.12, Math.min(1, (d - .5) / .6)); cola = 1; } // hace la cola
     }
     const P = car === 2 ? PASO.cargado : huye ? PASO.corre : PASO.camina; andar(th, tx, tz, v, fin, P, dt); const hizo = mover(g, th, dt, { q: 'th', libre: th.suelto > 0 });
     // Si algo lo traba, primero ignora a la gente, después recalcula, y recién al final pasa rozando los muebles.
-    if (hizo < dt * .12 && !(listo && fin < .7)) { th.trab = (th.trab || 0) + dt; if (th.trab > 1 && !(th.fant > 0)) th.fant = 1.2; if (th.trab > 2.2) { th.suelto = .7; th.trab = .8; this.stat.atascos++; if (this.depura) this.depura(th); } } else th.trab = Math.max(0, (th.trab || 0) - dt * 2);
+    if (hizo < dt * .12 && !(listo && fin < .7)) { th.trab = (th.trab || 0) + dt * (cola ? .25 : 1); if (th.trab > 1 && !(th.fant > 0)) th.fant = 1.2; if (th.trab > 2.2) { th.suelto = .7; th.trab = .8; this.stat.atascos++; if (this.depura) this.depura(th); } } else th.trab = Math.max(0, (th.trab || 0) - dt * 2);
     th.espera = fin < .85 ? (th.espera || 0) + dt : 0; // si otro ocupa el lugar exacto, alcanza con estar al lado
     th.anim = th.v < .12 ? (listo ? 'observa' : 'quieto') : huye ? 'corre' : sig ? 'sigilo' : 'camina';
     const inn = g.roomAt(th.x, th.z) >= 0; if (inn && !th.was) { th.was = true; this.stat.entered++; this.say('in', th.n + ' entró a la casa', { th, bad: 1 }); } th.inside = inn;
@@ -76,8 +76,8 @@ export const ladron = {
     if (pt?.k === 'sky') {
       const sky = pt.o, inn = sky.inc === c; th.st = 'trepa'; th.sky = sky; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; [th.tx, th.tz] = [tx, tz]; th.x0up = g.up(th.x) ? 1 : 0; this.say('sky', th.n + (inn ? ' va por el techo' : ' escapa por el techo'), { th, bad: inn });
       // Pared, techo, claraboya y caída: cada tramo dura lo que corresponde a su largo
-      const camino = Math.max(.3, (Math.hypot(g.rx(tx) - g.rx(th.x), tz - th.z) - .7) / (th.flee ? 2.4 : 1.5)), sube = th.perk.includes('trepa') ? 1.9 : 3; th.sk = sky.drop ? null : inn ? [sube, camino, sky.open ? .2 : this.opTime(sky, th, true), .75] : [1.7, camino, 0, 1.6];
-      th.need = th.sk ? th.sk.reduce((a, b) => a + b, 0) : inn ? (sky.open ? 2.6 : 2.6 + this.opTime(sky, th, true)) : 3; return;
+      const camino = Math.max(.3, (Math.hypot(g.rx(tx) - g.rx(th.x), tz - th.z) - .7) / (th.flee ? 2.4 : 1.5)), sube = th.perk.includes('trepa') ? 1.9 : 3; th.tramos = sky.drop ? null : inn ? [sube, camino, sky.open ? .2 : this.opTime(sky, th, true), .75] : [1.7, camino, 0, 1.6];
+      th.need = th.tramos ? th.tramos.reduce((a, b) => a + b, 0) : inn ? (sky.open ? 2.6 : 2.6 + this.opTime(sky, th, true)) : 3; return;
     }
     if (pt) {
       const up = pt.a === pc ? 1 : 0; th.st = 'sube'; th.pt = pt; th.ptu = up; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; const lento = this.carga(th) === 2 ? 1.5 : 1; th.need = pt.k === 'stair' ? 3.1 * lento / Math.min(1.7, th.sp * (th.flee ? 1.7 : 1)) : up ? this.pipeT(pt.o, th) : th.flee ? 1.1 : 2.4;
@@ -114,7 +114,7 @@ export const ladron = {
     if (th.st === 'salta') { const m = suave(k); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.y = Math.sin(Math.PI * k) ** .8 * th.alto; th.anim = 'salta'; }
     else if (th.sky?.drop) { const q = th.sky.open || th.x0up === 0 ? 0 : 1; if (q) { th.anim = 'palanca'; th.act = 'fuerza'; if (th.prog > th.need - 2.6) this.abreClaraboya(th); } else { const u = suave((th.prog - th.need + 2.6) / 2.6); [th.x, th.z, th.y] = g.trav({ o: th.sky, k: 'drop' }, u, th.x0up ? 0 : 1); if (u < .25) { const w = u * 4; th.x = th.fx + (th.x - th.fx) * (Math.abs(th.x - th.fx) < 5 ? w : 1); th.z = th.fz + (th.z - th.fz) * w; } if (u > .75) { const w = (u - .75) * 4, fx = Math.abs(th.x - th.tx) < 5; if (fx) th.x += (th.tx - th.x) * w; th.z += (th.tz - th.z) * w; } th.anim = th.x0up ? 'baja' : 'trepa'; } }
     else if (th.sky) {
-      const [a, b, c, d] = th.sk, inn = !g.up(th.fx) && g.room[g.cell(th.fx, th.fz)] < 0, X0 = g.rx(th.fx), X1 = g.rx(th.tx), D = Math.hypot(X1 - X0, th.tz - th.fz) || 1, borde = .7 / D, t = th.prog; let u, y;
+      const [a, b, c, d] = th.tramos, inn = !g.up(th.fx) && g.room[g.cell(th.fx, th.fz)] < 0, X0 = g.rx(th.fx), X1 = g.rx(th.tx), D = Math.hypot(X1 - X0, th.tz - th.fz) || 1, borde = .7 / D, t = th.prog; let u, y;
       const alto = q => this.techo(X0 + (X1 - X0) * q, th.fz + (th.tz - th.fz) * q);
       if (t < a) { const q = t / a; u = inn ? borde * suave((q - .6) / .4) : 0; y = inn ? alto(borde) * suave(q) : g.fy(th.fx) + (alto(0) - g.fy(th.fx)) * suave(q); th.anim = 'trepa'; }
       else if (t < a + b) { const q = (t - a) / b; u = inn ? borde + (1 - borde) * q : (1 - borde) * q; y = alto(u); th.anim = th.flee ? 'corre' : 'sigilo'; th.r1 = Math.atan2(X1 - X0, th.tz - th.fz); mirar(th, th.r1, dt); }

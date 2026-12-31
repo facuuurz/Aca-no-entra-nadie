@@ -7,6 +7,7 @@ import { mejorar, proxima } from '../js/mejoras.js';
 export function preparar(level, save, plan = 'sensores') {
   const grid = new Grid(level), devices = save.devices = [], veda = new Set(level.veda || []);
   const buy = (t, pos = {}) => {
+    if (pos.loot != null && devices.some(x => x.loot === pos.loot) || pos.op != null && devices.some(x => x.t === t && x.op === pos.op) || pos.op == null && pos.loot == null && pos.x != null && devices.some(x => x.t === t && Math.hypot(x.x - pos.x, x.z - pos.z) < .5)) return false;
     const d = DEV[t]; if (veda.has(t) || d.u > (level.eq ?? level.id) || d.p > save.money || d.max && devices.filter(x => x.t === t).length >= d.max || t === 'concertina' && level.noConcertina) return false;
     devices.push({ t, uid: devices.length + 1, ups: true, ...(save.lic?.[t] > 1 ? { lv: save.lic[t] } : {}), ...pos }); save.money -= d.p; return true;
   };
@@ -33,6 +34,9 @@ export function preparar(level, save, plan = 'sensores') {
     buy('luz', wall(.6)); magneticos(); for (const o of abiertas.slice(0, 5)) if (o.t === 'window' || o.t === 'sliding') buy('traba', sobre(o)); buy('perro', jardin(front.x + 2, front.z + 2)); for (const t of ['vecinal', 'central', 'ups', 'monitoreo', 'poe', 'espinas']) buy(t); buy('sirena_int', { x: level.rooms[0].x + .1, z: level.rooms[0].z + level.rooms[0].d / 2, wr: Math.PI / 2, r: Math.PI / 2 });
     for (const l of grandes) { buy('bloquecitos', junto(l)); buy('cumbia', junto(l)); } for (const l of grandes.slice(0, 3)) buy('caja', { x: l.x, z: l.z, loot: l.loot, r: 0 }); for (const t of ['cerco', 'concertina', 'g4', 'antijam', 'firewall', 'generador']) buy(t); for (const l of grandes) buy('holograma', junto(l)); for (const t of ['sirena_ext', 'cumbia', 'sirena_int', 'bloquecitos', 'perro', 'caja', 'holograma', 'magnetico']) upgrade(t);
   }
+  // Lo que sobra va a trabas, vigilancia y mejoras, como haría cualquiera antes de una noche difícil
+  for (const l of grandes) buy('caja', { x: l.x, z: l.z, loot: l.loot, r: 0 }) || 0; for (const o of abiertas) if (!devices.some(d => d.op === o.i && DEV[d.t].hard)) buy(o.t === 'sky' ? 'reja_sky' : o.t === 'door' ? 'multipunto' : 'rejas', sobre(o)) || buy(o.t === 'door' ? 'cerrojo' : 'traba', sobre(o));
+  buy('garita', jardin(lw / 2 - 2, ld / 2 - 2)); buy('altavoz', wall(1)); for (const l of grandes) buy('holograma', junto(l)); for (const t of ['caja', 'garita', 'sirena_ext', 'cumbia', 'rejas', 'holograma', 'cerco']) upgrade(t);
   assert.ok(save.money >= 0); return save;
 }
 export const PLANES = ['sensores', 'trabas', 'guardianes', 'mixta'];

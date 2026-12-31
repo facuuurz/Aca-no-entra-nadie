@@ -106,7 +106,9 @@ export const policia = {
   escoltar(c, th, P, dt) {
     const g = this.g, C = P.car, x = C.x + PUERTA[0], z = C.z + PUERTA[1], d = Math.hypot(x - th.x, z - th.z); th.salt = null; c.pt = c.salt = null;
     if ((!th.pt && !(th.abre > 0)) && ((th.rp = (th.rp ?? 0) - dt) <= 0 || !th.path.length)) { th.rp = 2.5; if (!this.ruta(th, x, z, true)) { this.floodLibre(th, x, z); } }
-    if (d < 1.1 && !th.pt) { andar(th, x, z, 1.1, d, PASO.preso, dt); mover(g, th, dt, { sinMuebles: 1 }); if (d < .14) { th.ar.ph = 'sube'; th.ar.k = 0; th.ar.x = th.x; th.ar.z = th.z; return; } } else this.guiar(th, 1.35, PASO.preso, dt);
+    // Un detenido por vez en la puerta: el segundo espera a unos pasos.
+    if (d < 2.4 && !th.pt && P.cops.some(o => o !== c && o.ar && (o.ar.ar.ph === 'sube' || o.ar.ar.ph === 'escolta' && Math.hypot(x - o.ar.x, z - o.ar.z) < d))) { parar(th, PASO.preso, dt); mover(g, th, dt); }
+    else if (d < 1.1 && !th.pt) { andar(th, x, z, 1.1, d, PASO.preso, dt); mover(g, th, dt, { sinMuebles: 1 }); if (d < .14) { th.ar.ph = 'sube'; th.ar.k = 0; th.ar.x = th.x; th.ar.z = th.z; return; } } else this.guiar(th, 1.35, PASO.preso, dt);
     th.anim = th.abre > 0 ? 'atado' : 'escoltado'; const tr = c.tr ||= [], u = tr.at(-1); const paso = u ? Math.hypot(g.rx(th.x) - g.rx(u[0]), th.z - u[1]) : 0; if (!u || paso > .02) tr.push([th.x, th.z, th.y || 0, (u?.[3] || 0) + paso, th.r]); while (tr.length > 2 && tr.at(-1)[3] - tr[1][3] > .5) tr.shift();
     let q = tr[0]; const L = tr.at(-1)[3] - q[3], r = L < .45 ? th.r : q[4]; let px = q[0], pz = q[1]; if (L < .45) { px = th.x - Math.sin(th.r) * .5; pz = th.z - Math.cos(th.r) * .5; }
     px += -Math.cos(r) * .2; pz += Math.sin(r) * .2; const salto = g.up(px) !== g.up(c.x), D = Math.hypot(px - c.x, pz - c.z), k = salto ? 1 : Math.min(1, dt * 9, 2.3 * dt / Math.max(1e-6, D)), x0 = c.x, z0 = c.z; c.x += (px - c.x) * k; c.z += (pz - c.z) * k; c.y = q[2]; mirar(c, th.r, dt); c.v = salto ? c.v : Math.hypot(c.x - x0, c.z - z0) / dt; c.sv = c.v; c.an = 'escolta';
