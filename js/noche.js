@@ -5,7 +5,7 @@ import { Sim } from './sim.js';
 import { MH } from './devices3d.js';
 import { foto, mezcla } from './foto.js';
 import { nivel } from './mejoras.js';
-import { $, G, OP, esc, fmt, toast, persist, calma, mobile, consejo, tecla } from './comun.js';
+import { $, G, OP, esc, fmt, toast, persist, calma, mobile, consejo, tecla, confirmar } from './comun.js';
 import { Etiquetas, presencia } from './etiquetas.js';
 import { ico } from './iconos.js';
 import { record } from './parte.js';
@@ -24,7 +24,15 @@ export function banner(t, s, r) { const b = $('ban'); b.innerHTML = `<b class="$
 export async function pedirNoche() {
   if (G.ph !== 'plan' || G.pidiendo || G.tutor && !G.tutor.deja('noche')) return; G.pidiendo = 1; document.activeElement?.blur(); cancelar(); cerrarTaller(); try { if ((OP.res || G.tutor) && !await repaso()) return; await startNight(); } finally { G.pidiendo = 0; }
 }
+// Si algo falla al armar la noche, se vuelve al armado con la plata y los equipos intactos.
 export async function startNight() {
+  if (G.ph !== 'plan') return; const antes = JSON.stringify([G.save.devices, G.save.money]);
+  try { await arrancar(); } catch (e) {
+    console.error(e); G.go = null; G.sim = null; G.fr = null; G.S.cam.clearViewOffset(); G.S.setNight(0); [G.save.devices, G.save.money] = JSON.parse(antes); G.plan();
+    if (await confirmar({ titulo: 'La noche no arrancó', texto: 'Algo falló al empezar. Tu plata y tus equipos están como los dejaste.', si: 'Probar otra vez', no: 'Seguir armando' })) await startNight();
+  }
+}
+async function arrancar() {
   if (G.ph !== 'plan') return; const { S, V, L, grid } = G, Sv = G.save; Sv['p2' + L.id] = 1; persist(); G.ph = 'trans'; olvidar(); document.body.classList.add('noc'); G.capa = ''; for (const i of ['vCov', 'vCie', 'vAcc']) { $(i).classList.remove('on'); $(i).setAttribute('aria-pressed', 'false'); } V.showCov([]); $('lab').innerHTML = '';
   S.torch.forEach(l => { l.intensity = 0; l.angle = .34; l.penumbra = .6; l.decay = 1.4; }); for (const i of ['pie', 'intel', 'bInf', 'insp', 'taller', 'der']) $(i).hidden = true; consejo(''); document.getElementById('selb')?.remove(); V.lv = 2; A.play('slam', .5); cortina(); Sv.learned = '';
   const copia = JSON.parse(JSON.stringify({ protocol: Sv.protocol, lic: Sv.lic || {}, nerf: Sv.nerf, used: Sv.used, devices: Sv.devices })); G.sim = G.tutor ? G.tutor.sim(L, copia) : new Sim(L, copia, G.daily?.seed || window.__seed || Math.floor(Math.random() * 9999) + 1); Object.assign(G, { frames: [], evs: [], incidents: [], agarrados: [], tabState: null, feedPin: 0, tutN: 0, tut9: 0, seg: -1, s0: null, s1: null, bor: [] });

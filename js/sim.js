@@ -85,7 +85,7 @@ export class Sim {
   // -------- miedo
   E(th, t, lv = this.lv(t)) { return eff(this.S, t, lv) * (th && th.perk.includes('aprende') && this.fav.includes(t) ? .5 : 1); }
   scare(th, a, t, txt, d) {
-    if (!th || th.st === 'fin' || th.st === 'detenido') return 0; const lv = d ? nv(d) : this.lv(t), dif = this.dif, cap = (dif > 6 ? 44 : dif > 4 ? 50 : 58) * this.E(th, t, lv), had = th.by[t] || 0; const v = Math.min(a * (t === 'base' ? 1 : this.E(th, t, lv)), Math.max(0, cap - had)); if (v <= 0) return 0;
+    if (!th || th.st === 'fin' || th.st === 'detenido') return 0; const lv = d ? nv(d) : this.lv(t), dif = this.dif, cap = (dif > 6 ? 44 : dif > 4 ? 50 : 58) * (DEV[t]?.tope || 1) * this.E(th, t, lv), had = th.by[t] || 0; const v = Math.min(a * (t === 'base' ? 1 : this.E(th, t, lv)), Math.max(0, cap - had)); if (v <= 0) return 0;
     th.by[t] = had + v; th.calm = 0; th.fear += v / th.br; this.stat.miedo += v / th.br; if (d) d.st.m += v; this.aporta(t, v, d); this.tag(th, t); if (txt) this.say('hit', txt, { th, equipment: t });
     if (th.fear >= 100 && !th.flee) this.flee(th, 'miedo'); return v;
   }

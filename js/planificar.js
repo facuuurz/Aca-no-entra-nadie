@@ -12,6 +12,7 @@ import { A } from './audio.js';
 import { tarjetas, marcarTarjetas, contarMejoras } from './catalogo.js';
 import { ficha, cerrarFicha, pintarTaller, barraSeleccion } from './taller.js';
 import { fly, piso, encuadra } from './vista.js';
+import { noVa } from './campania.js';
 
 // ---------- historial: cada cambio guarda la instalación y la plata de antes y de después
 const copia = () => JSON.stringify([G.save.devices, G.save.money]);
@@ -50,9 +51,9 @@ export async function vender(uids) {
 // ---------- tener algo en la mano
 export function tomar(t) {
   if (G.tutor && !G.tutor.deja('comprar', t)) return;
-  const D = DEV[t], S = G.save, L = G.L, lleno = D.max && have(t) >= D.max; elegir([]); if (L.veda?.includes(t)) { A.no(); toast(`Hoy no se puede usar ${D.n.toLowerCase()}: mirá las reglas en el informe`, 1); return; }
+  const D = DEV[t], S = G.save, L = G.L, lleno = D.max && have(t) >= D.max; elegir([]); if (noVa(L, D)) { toast(`Esta casa no tiene ${noVa(L, D)}`, 1); A.no(); return; } if (L.veda?.includes(t)) { A.no(); toast(`Hoy no se puede usar ${D.n.toLowerCase()}: mirá las reglas en el informe`, 1); return; }
   if (lleno && fijo(t)) { ficha(t, S.devices.filter(d => d.t === t).pop()); return; } if (lleno) { toast('Ya pusiste el máximo de este equipo', 1); return; } if (D.p > S.money) { A.no(); toast(`Te faltan ${fmt(D.p - S.money)} para ${D.n.toLowerCase()}`, 1); return; }
-  if (t === 'concertina' && L.noConcertina) { toast('El reglamento del country prohíbe la concertina', 1); A.no(); return; } if ((D.on === 'pipe' || D.on === 'sky') && !L.ops.some(o => o.t === D.on)) { toast(D.on === 'pipe' ? 'Esta casa no tiene caños para trepar' : 'Esta casa no tiene claraboya', 1); A.no(); return; }
+  if (t === 'concertina' && L.noConcertina) { toast('El reglamento del country prohíbe la concertina', 1); A.no(); return; }
   if (fijo(t)) { const d = comprar(t, {}); if (d) { elegir([d.uid]); ficha(t, d); } return; } if (angosta() || mobile) $('insp').hidden = true; sostener(t, S.lic?.[t] || 1);
 }
 export function mover(d) { if (!d || fijo(d.t)) return; $('insp').hidden = true; G.mov = d; G.aim = DEV[d.t].mount === 'wall' ? d.r - d.wr : d.r || 0; sostener(d.t, nivel(d)); }

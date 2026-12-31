@@ -12,8 +12,13 @@ export const guardianes = {
   },
   mob(m, dt) {
     if (m.t === 'dron') return this.dronPaso(m, dt); if (m.t === 'aspiradora') return this.aspiraPaso(m, dt); if (m.t === 'garita') return this.ruben(m, dt);
-    const g = this.g, l = nv(m.d), perro = m.t === 'perro', R = this.alcance(m.d), P = perro ? PASO.perro : PASO.ganso; cuerpo(m); m.lk = null; m.tm = (m.tm || 0) + dt; const est = s => { if (m.st !== s) { m.st = s; m.tm = 0; m.path = []; m.rp = 0; } };
+    const g = this.g, l = nv(m.d), perro = m.t === 'perro', R = this.alcance(m.d) * (perro && this.miedoso(m) ? .5 : 1), P = perro ? PASO.perro : PASO.ganso; cuerpo(m); m.lk = null; m.tm = (m.tm || 0) + dt; const est = s => { if (m.st !== s) { m.st = s; m.tm = 0; m.path = []; m.rp = 0; } };
     const quieto = an => { parar(m, P, dt); mover(g, m, dt, { r: perro ? .24 : .18, sinMuebles: 0 }); m.an = an; };
+    // El perro corre hasta que se le acaba el aire. Después se sienta a jadear y no atiende a nadie.
+    if (perro) {
+      const lleno = [7, 9, 12][l - 1]; m.aire ??= lleno; if (m.st === 'cansado') { m.th = null; quieto('sentado'); if (m.tm > 6) { m.aire = lleno; est('vuelve'); } return; }
+      if (m.st === 'persigue' || m.st === 'intercepta') { m.aire -= dt; if (m.aire <= 0) { est('cansado'); this.say('mob', 'Firulais se quedó sin aire y se sentó a descansar', { m }); quieto('sentado'); return; } } else m.aire = Math.min(lleno, m.aire + dt * 1.2);
+    }
     if (m.busy > 0) { m.busy -= dt; m.st = 'come'; quieto('come'); if (m.busy <= 0) est('vuelve'); return; } if (!m.st || m.st === 'casa') { m.st = 'descansa'; m.tm = this.rnd() * 3; m.pt0 = 4 + this.rnd() * 5; }
     // sentidos
     let T = null, n = 0, bd = 1e9; for (const t of this.th) { const q = this.percibe(m, t, R); if (!q) continue; const d = Math.hypot(t.x - m.x, t.z - m.z) - (t === m.th ? 1.5 : 0) - q; if (d < bd) { bd = d; T = t; n = q; } }
@@ -28,7 +33,7 @@ export const guardianes = {
       case 'patrulla': if (m.tm > 9) { est('vuelve'); break; } if (m.gx == null || m.pz > 0) { if (m.gx != null) { m.pz -= dt; quieto('olfatea'); if (m.pz > 0) return; } for (let i = 0; i < 8; i++) { const a = this.rnd() * 6.283, r = (.25 + this.rnd() * .4) * R, c = this.afuera(m.hx + Math.cos(a) * r, m.hz + Math.sin(a) * r); if (c) { [m.gx, m.gz] = c; break; } } m.gx ??= m.hx; m.gz ??= m.hz; m.path = []; m.rp = 0; } tx = m.gx; tz = m.gz; break;
       case 'investiga': tx = m.ux; tz = m.uz; v = perro ? 2.3 : 1.4; m.lk = [tx, tz]; stop = .7; if (m.tm > 9) est('vuelve'); break;
       case 'sospecha': m.lk = [m.ux, m.uz]; if (m.tm < .7) { mirar(m, Math.atan2(m.ux - m.x, m.uz - m.z), dt, 5); quieto('alerta'); return; } if (m.sin > 4 || m.tm > 7) { est('vuelve'); break; } tx = m.ux; tz = m.uz; v = perro ? 1.5 : 1; stop = .5; break;
-      case 'alerta': m.lk = [m.ux, m.uz]; mirar(m, Math.atan2(m.ux - m.x, m.uz - m.z), dt, 6); if (!m.av) { m.av = 1; this.say(perro ? 'bark' : 'honk', '', { m, th: m.th }); m.ld = .4; } quieto(ladra() ? 'ladra' : 'alerta'); if (m.tm > (l > 1 ? .3 : .55)) { m.av = 0; est('persigue'); } return;
+      case 'alerta': m.lk = [m.ux, m.uz]; mirar(m, Math.atan2(m.ux - m.x, m.uz - m.z), dt, 6); if (!m.av) { m.av = 1; if (m.th) this.see(m.th, 3); this.say(perro ? 'bark' : 'honk', '', { m, th: m.th }); m.ld = .4; } quieto(ladra() ? 'ladra' : 'alerta'); if (m.tm > (l > 1 ? .3 : .55)) { m.av = 0; est('persigue'); } return;
       case 'persigue': case 'intercepta': {
         if (!T || !this.live(m.th)) { if (m.sin > 2.5) { m.th = null; est('sospecha'); break; } } else m.th = T; m.lk = [m.ux, m.uz]; tx = m.ux; tz = m.uz; v = vm; stop = perro ? .72 : .6 + m.k * .12; const t = m.th;
         if (t && T && t.v > 1.6 && cerca > 2.2) { const k = Math.min(1.1, cerca / vm); tx = t.x + t.vx * k; tz = t.z + t.vz * k; const c = this.afuera(tx, tz); if (c) [tx, tz] = c; else { tx = t.x; tz = t.z; } m.st = 'intercepta'; } else m.st = 'persigue'; break;
@@ -40,11 +45,13 @@ export const guardianes = {
     else { this.irA(m, tx, tz, v, P, dt, perro ? .24 : .18); m.an = m.v < .12 ? 'quieto' : m.v > (perro ? 2.7 : 1.8) ? 'corre' : m.v > (perro ? 1.35 : 9) ? 'trote' : m.st === 'investiga' || m.st === 'sospecha' ? (perro ? 'olfatea' : 'camina') : 'camina'; if (caza) ladra(); }
     if (T && caza) this.apretar(m, T, l, dt);
   },
+  // La tormenta y una sirena cerca le quitan medio olfato y medio ladrido, salvo al que tiene el doctorado
+  miedoso(m) { return nv(m.d) < 3 && (this.isOn('tormenta') || this.sirT.sirena_ext > 0); },
   // Lo que siente el ladrón cuando un guardián se le viene encima
   apretar(m, T, l, dt) {
-    const D = Math.hypot(T.x - m.x, T.z - m.z); if (D < 6 && m.t !== 'gansos') { this.see(T, 2); this.scare(T, dt * 3, m.t, '', m.d); }
+    const D = Math.hypot(T.x - m.x, T.z - m.z), k = m.t === 'perro' && this.miedoso(m) ? .5 : 1; if (D < 6 && m.t !== 'gansos') { this.see(T, 2); this.scare(T, dt * 1.2 * k, m.t, '', m.d); }
     if (D > 1.75 || !this.g.los(m.x, m.z, T.x, T.z, false)) return; if (m.t === 'perro' && T.perk.includes('bife') && l < 2 && !m.fed) { m.fed = 1; m.busy = 20; this.say('steak', 'Le tiraron un bife al perro', { m, th: T, bad: 1 }); this.bubble(T, 'Tome, perrito'); return; }
-    this.see(T, 2); T.slow = .6; this.scare(T, dt * (m.t === 'perro' ? 15 : m.t === 'gansos' ? 7 : 12), m.t, '', m.d);
+    this.see(T, 2); T.slow = m.t === 'perro' ? .68 : .75; this.scare(T, dt * (m.t === 'perro' ? 8 * k : m.t === 'gansos' ? 4 : 12), m.t, '', m.d);
   },
   // Un punto pisable del jardín, cerca del pedido
   afuera(x, z) { const g = this.g; if (!g.inLot(x, z) || g.up(x)) return null; let c = g.cell(x, z); if (c < 0) return null; if (g.room[c] >= 0) { let b = -1, bd = 3; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const px = x + i * .5, pz = z + j * .5, q = g.cell(px, pz), d = Math.hypot(px - x, pz - z); if (q >= 0 && g.room[q] < 0 && !g.block[q] && g.inLot(px, pz) && d < bd) { bd = d; b = q; } } if (b < 0) return null; c = b; } c = g.libreCerca(...g.pos(c)); return g.pos(c); },
