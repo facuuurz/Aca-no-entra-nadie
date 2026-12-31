@@ -38,7 +38,7 @@ export const ladron = {
     if (th.st === 'trepa' || th.st === 'salta') { this.trepar(th, dt); return; }
     if (th.st === 'roba') { th.prog += dt; th.act = 'roba'; const G = th.goal; mirar(th, Math.atan2(G.x - th.x, G.z - th.z), dt); quieto('roba'); if (th.prog >= th.need) this.grab(th, G); return; }
     if (th.st === 'corta') {
-      th.prog += dt; th.act = 'corta'; mirar(th, Math.PI, dt); quieto('corta'); if (this.count('gabinete') && !th.gb && th.prog > 2) { th.gb = 1; this.tag(th, 'gabinete'); if (this.lv('gabinete') === 3) { this.scare(th, 45, 'gabinete', 'El medidor le dio una patada'); this.asusta(th, 2); this.say('zap', '', { th }); } }
+      th.prog += dt; th.act = 'corta'; mirar(th, Math.atan2(this.meter[0] - th.x, this.meter[1] + .28 - th.z), dt); quieto('corta'); if (this.count('gabinete') && !th.gb && th.prog > 2) { th.gb = 1; this.tag(th, 'gabinete'); if (this.lv('gabinete') === 3) { this.scare(th, 45, 'gabinete', 'El medidor le dio una patada'); this.asusta(th, 2); this.say('zap', '', { th }); } }
       if (th.prog >= this.meterT) { th.done.luz = 1; this.cut = th; this.say('cut', 'Cortaron la luz desde el medidor', { bad: 1, th }); this.plan(th); } return;
     }
     if (th.st === 'suelta') { th.prog += dt; quieto('suelta'); if (th.prog > .5) th.st = 'anda'; return; }
@@ -51,7 +51,7 @@ export const ladron = {
     else {
       if ((th.tj = (th.tj || 0) - 1) <= 0 || th.tp !== th.path || th.j < th.pi || th.j >= h) { th.tj = 3; th.tp = th.path; th.j = tramo(g, th, th.path, th.pi, h - 1); }
       th.pi = th.j; [tx, tz] = g.pos(th.path[th.j]); fin = h === n && sale ? 1e9 : falta(g, th, th.path, th.j, h - 1);
-      if (Math.hypot(tx - th.x, tz - th.z) < (th.j < h - 1 ? .35 : sale && h === n ? .5 : th.espera > 1.4 ? .6 : .13)) { th.pi = th.j + 1; if (th.pi < n && th.j < h - 1) { th.j++; [tx, tz] = g.pos(th.path[th.j]); } }
+      if (Math.hypot(tx - th.x, tz - th.z) < (th.j < h - 1 ? .35 : sale && h === n ? .5 : th.espera > 1.4 && g.roomAt(th.x, th.z) === g.room[th.path[th.j]] ? .6 : .13)) { th.pi = th.j + 1; if (th.pi < n && th.j < h - 1) { th.j++; [tx, tz] = g.pos(th.path[th.j]); } }
     }
     if (listo && fin < .13 + (th.espera > 1.4 ? .5 : 0)) { const pc = th.path[th.pi - 1], c = th.path[th.pi]; if (!this.ocupado(th, c)) { th.espera = 0; this.cruce(th, pc, c); return; } parar(th, PASO.camina, dt); mover(g, th, dt, { q: 'th' }); th.anim = 'observa'; return; }
     // Los que ya tienen la mano hecha se agachan apenas pisan el terreno
@@ -64,11 +64,13 @@ export const ladron = {
     }
     const P = car === 2 ? PASO.cargado : huye ? PASO.corre : PASO.camina; andar(th, tx, tz, v, fin, P, dt); const hizo = mover(g, th, dt, { q: 'th', libre: th.suelto > 0 });
     // Si algo lo traba, primero ignora a la gente, después recalcula, y recién al final pasa rozando los muebles.
-    if (hizo < dt * .12 && !(listo && fin < .7)) { th.trab = (th.trab || 0) + dt * (cola ? .25 : 1); if (th.trab > 1 && !(th.fant > 0)) th.fant = 1.2; if (th.trab > 2.2) { th.suelto = .7; th.trab = .8; this.stat.atascos++; if (this.depura) this.depura(th); } } else th.trab = Math.max(0, (th.trab || 0) - dt * 2);
+    if (hizo < dt * .12 && !(listo && fin < .7)) { th.trab = (th.trab || 0) + dt * (cola ? .25 : 1); if (th.trab > .55 && this.t > (th.rec || 0)) { th.rec = this.t + 1.6; this.reencaminar(th); } if (th.trab > 1 && !(th.fant > 0)) th.fant = 1.2; if (th.trab > 2.2) { th.suelto = .7; th.trab = .8; this.stat.atascos++; if (this.depura) this.depura(th); } } else th.trab = Math.max(0, (th.trab || 0) - dt * 2);
     th.espera = fin < .85 ? (th.espera || 0) + dt : 0; // si otro ocupa el lugar exacto, alcanza con estar al lado
     th.anim = th.v < .12 ? (listo ? 'observa' : 'quieto') : huye ? 'corre' : sig ? 'sigilo' : 'camina';
     const inn = g.roomAt(th.x, th.z) >= 0; if (inn && !th.was) { th.was = true; this.stat.entered++; this.say('in', th.n + ' entró a la casa', { th, bad: 1 }); } th.inside = inn;
   },
+  // Lo corrieron de su línea y quedó contra una esquina: mismo destino, camino nuevo desde donde está
+  reencaminar(th) { const g = this.g, a = g.cell(th.x, th.z), b = th.path.at(-1); if (a < 0 || b == null) return; g.flood(a, ...this.costs(th), b); const p = g.path(b); if (p.length) { th.path = p; th.pi = 1; th.dp = null; } },
   ocupado(th, c) { const [x, z] = this.g.pos(c); return th.espera < 7 && this.th.some(o => o !== th && ['trepa', 'salta', 'sube'].includes(o.st) && (o.path[o.pi] === c || o.path[o.pi - 1] === c || Math.hypot((o.tx ?? 1e3) - x, (o.tz ?? 1e3) - z) < .4)); },
   // Está parado justo antes de una abertura, un cerco o una escalera
   cruce(th, pc, c) {
@@ -114,13 +116,13 @@ export const ladron = {
     if (th.st === 'salta') { const m = suave(k); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.y = Math.sin(Math.PI * k) ** .8 * th.alto; th.anim = 'salta'; }
     else if (th.sky?.drop) { const q = th.sky.open || th.x0up === 0 ? 0 : 1; if (q) { th.anim = 'palanca'; th.act = 'fuerza'; if (th.prog > th.need - 2.6) this.abreClaraboya(th); } else { const u = suave((th.prog - th.need + 2.6) / 2.6); [th.x, th.z, th.y] = g.trav({ o: th.sky, k: 'drop' }, u, th.x0up ? 0 : 1); if (u < .25) { const w = u * 4; th.x = th.fx + (th.x - th.fx) * (Math.abs(th.x - th.fx) < 5 ? w : 1); th.z = th.fz + (th.z - th.fz) * w; } if (u > .75) { const w = (u - .75) * 4, fx = Math.abs(th.x - th.tx) < 5; if (fx) th.x += (th.tx - th.x) * w; th.z += (th.tz - th.z) * w; } th.anim = th.x0up ? 'baja' : 'trepa'; } }
     else if (th.sky) {
-      const [a, b, c, d] = th.tramos, inn = !g.up(th.fx) && g.room[g.cell(th.fx, th.fz)] < 0, X0 = g.rx(th.fx), X1 = g.rx(th.tx), D = Math.hypot(X1 - X0, th.tz - th.fz) || 1, borde = .7 / D, t = th.prog; let u, y;
+      const [a, b, c, d] = th.tramos, inn = g.room[g.cell(th.fx, th.fz)] < 0, y0 = g.fy(th.fx), y1 = g.fy(th.tx), X0 = g.rx(th.fx), X1 = g.rx(th.tx), D = Math.hypot(X1 - X0, th.tz - th.fz) || 1, borde = .7 / D, t = th.prog; let u, y;
       const alto = q => this.techo(X0 + (X1 - X0) * q, th.fz + (th.tz - th.fz) * q);
-      if (t < a) { const q = t / a; u = inn ? borde * suave((q - .6) / .4) : 0; y = inn ? alto(borde) * suave(q) : g.fy(th.fx) + (alto(0) - g.fy(th.fx)) * suave(q); th.anim = 'trepa'; }
+      if (t < a) { const q = t / a; u = inn ? borde * suave((q - .6) / .4) : 0; y = y0 + (alto(inn ? borde : 0) - y0) * suave(q); th.anim = 'trepa'; }
       else if (t < a + b) { const q = (t - a) / b; u = inn ? borde + (1 - borde) * q : (1 - borde) * q; y = alto(u); th.anim = th.flee ? 'corre' : 'sigilo'; th.r1 = Math.atan2(X1 - X0, th.tz - th.fz); mirar(th, th.r1, dt); }
       else if (t < a + b + c) { u = 1; y = alto(1); th.anim = 'palanca'; th.act = 'fuerza'; }
-      else { const q = Math.min(1, (t - a - b - c) / d); if (inn) { this.abreClaraboya(th); u = 1; const h0 = alto(1), h1 = g.fy(th.tx); y = Math.max(h1, h0 - .5 * 9.81 * (q * d) ** 2); th.anim = q < .9 ? 'baja' : 'levanta'; } else { u = 1 - borde * (1 - suave(q * 3)); y = alto(1 - borde) * (1 - suave(q)); th.anim = 'baja'; } }
-      const x = X0 + (X1 - X0) * u; th.z = th.fz + (th.tz - th.fz) * u; const arriba = g.up(inn ? th.tx : th.fx) && (inn ? t > a + b + c : t < a); th.x = arriba ? x + g.off : x; th.y = y - g.fy(th.x);
+      else { const q = Math.min(1, (t - a - b - c) / d); if (inn) { this.abreClaraboya(th); u = 1; const h0 = alto(1), h1 = y1; y = Math.max(h1, h0 - .5 * 9.81 * (q * d) ** 2); th.anim = q < .9 ? 'baja' : 'levanta'; } else { u = 1 - borde * (1 - suave(q * 3)); y = y1 + (alto(1 - borde) - y1) * (1 - suave(q)); th.anim = 'baja'; } }
+      const x = X0 + (X1 - X0) * u; th.z = th.fz + (th.tz - th.fz) * u; const arriba = t < a ? g.up(th.fx) : t >= a + b + c ? g.up(th.tx) : g.up(th.fx) && g.up(th.tx); th.x = arriba ? x + g.off : x; th.y = y - g.fy(th.x);
     }
     else { th.y = (sm(0, .42) - sm(.62, 1)) * ({ medianera: 1.55, muro: 2, reja: 1.4, cerco: .8 }[this.L.fence] || 1.4); const m = sm(.36, .68); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.anim = k < .5 ? 'trepa' : 'baja'; }
     th.v = Math.hypot(th.x - x0, th.z - z0) / dt; if (th.v > 9) th.v = 0;
@@ -160,17 +162,19 @@ export const ladron = {
     if (!th.carry.length) return; const dentro = this.inLot(th); th.carry.forEach((i, k) => { const l = this.loot[i], a = th.r + 1.3 - k * 2.6; let x = th.x + Math.sin(a) * .35, z = th.z + Math.cos(a) * .35; if (!this.g.recta(th.x, th.z, x, z, 0)) [x, z] = [th.x, th.z]; Object.assign(l, { taken: 0, x, z, y: 0, up: this.g.up(x) ? 1 : 0, ac: dentro ? this.g.libreCerca(x, z) : -1, fuera: !dentro, tir: [x, z, th.r] }); this.stat.recuperado += l.v; });
     this.say('drop', 'Soltó lo robado', { th, x: th.x, z: th.z }); th.carry = [];
   },
+  // Otro pudo llevárselo o dejarlo caer en otra parte mientras tanto
+  sigueAhi(G) { const l = this.loot[G.l.i]; return !l.taken && !l.fuera && Math.hypot(l.x - G.x, l.z - G.z) < .05; },
   arrive(th) {
     const G = th.goal; if (!G || G.k === 'salir') {
       th.st = 'fin'; if (th.carry.length) { for (const i of th.carry) this.stat.stolen += this.loot[i].v; this.stat.rob++; th.end = 'robo'; this.say('stolen', th.n + ' se llevó ' + th.carry.map(i => this.loot[i].n).join(' y '), { th, bad: 1 }); }
       else { th.end = th.was ? 'espantado' : 'disuadido'; this.stat[th.was ? 'esp' : 'dis']++; const b = th.flee || th.hist.length ? 15 + 5 * th.hist.length : 0; this.stat.pay += b; this.say('gone', th.n + (th.was ? ' huyó con las manos vacías' : ' ni llegó a entrar'), { th, b }); } return;
     }
-    if (G.k === 'luz') { th.st = 'corta'; th.prog = 0; return; } if (G.k === 'loot' && this.loot[G.l.i].taken) { this.plan(th); return; }
+    if (G.k === 'luz') { th.st = 'corta'; th.prog = 0; return; } if (G.k === 'loot' && !this.sigueAhi(G)) { this.plan(th); return; }
     const l = G.l && this.loot[G.l.i]; th.st = 'roba'; th.prog = 0; th.need = l ? l.t : 2.4; if (l?.safe) { th.need = (18 + [0, 10, 22][nv(l.safe) - 1]) / th.sk + l.t; this.tag(th, 'caja'); }
   },
   grab(th, G) {
     if (G.k === 'senuelo') { G.d.dead = 1; const l = nv(G.d); this.scare(th, 38, 'senuelo', '¡Purpurina!', G.d); th.ev = Math.min(1, th.ev + (l === 3 ? 1 : .6)); th.glit = 1; this.see(th, 99); this.asusta(th, 1.6); this.say('glitter', '', { th, d: G.d }); this.bubble(th, '¡Purpurina no!'); if (!th.flee) this.plan(th); return; }
-    const l = this.loot[G.l.i]; if (l.taken) { this.plan(th); return; } l.taken = 1; if (l.tir) { this.stat.recuperado -= l.v; l.tir = null; } th.carry.push(l.i); this.ruido(th.x, th.z, l.ruido * 9); if (l.safe && nv(l.safe) === 3) { th.ev = 1; this.see(th, 99); } for (const h of this.g.sol) if (h.li === l.i) h.off = 1;
+    const l = this.loot[G.l.i]; if (!this.sigueAhi(G)) { this.plan(th); return; } l.taken = 1; if (l.tir) { this.stat.recuperado -= l.v; l.tir = null; } th.carry.push(l.i); this.ruido(th.x, th.z, l.ruido * 9); if (l.safe && nv(l.safe) === 3) { th.ev = 1; this.see(th, 99); } for (const h of this.g.sol) if (h.li === l.i) h.off = 1;
     this.say('grab', th.n + ' agarró: ' + l.n, { th, l, bad: 1 }); if (this.t < this.L.dur && th.carry.length < th.cap && l.manos < 2 && th.fear < 55) this.plan(th); else this.exit(th);
   },
 };

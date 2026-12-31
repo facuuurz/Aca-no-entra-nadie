@@ -210,7 +210,7 @@ export class Sim {
   }
   plan(th, reserved = null) {
     const g = this.g, c = g.cell(th.x, th.z); if (c < 0) { th.st = 'fin'; return; }
-    if (th.perk.includes('cortaluz') && !th.done.luz && !this.cut && this.src === 'red') { const m = g.cell(this.meter[0], this.meter[1] + (this.climbT(-2, th) > 1 ? .8 : 0)); g.flood(c, ...this.costs(th), m); th.goal = { k: 'luz' }; this.setPath(th, g.path(m)); return; }
+    if (th.perk.includes('cortaluz') && !th.done.luz && !this.cut && this.src === 'red') { const m = g.libreCerca(this.meter[0], this.meter[1] - .15 + (this.climbT(-2, th) > 1 ? .95 : 0)); g.flood(c, ...this.costs(th), m); th.goal = { k: 'luz' }; this.setPath(th, g.path(m)); return; }
     let best = null, bs = -INF; const opts = this.loot.filter(l => !l.taken && !l.fuera && l.peso <= th.fza - this.peso(th) && (l.manos < 2 || !th.carry.length)).map(l => ({
       k: 'loot', l, x: l.x, z: l.z, ac: l.ac,
       // La banda conoce la lista de objetivos, pero no su tasación exacta.

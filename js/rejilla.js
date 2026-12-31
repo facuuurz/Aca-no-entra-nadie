@@ -12,6 +12,13 @@ export function frente(L) {
   const fd = L.ops.find(o => !o.up && o.t === 'door' && o.sty !== 'back' && Math.abs(o.z - Z1) < .1) || { x: 0 }, gx = Math.min(lw / 2 - 1.7, X1 + 1.6);
   return { x: fd.x, gx, auto: L.fence === 'cerco' ? [gx - 1.6, lw / 2] : lw > 14 ? [gx - 1.4, gx + 1.4] : [1e3, 1e3] };
 }
+// Lo que hay en la vereda y el jardín además de los muebles: mismo lugar que en world.js
+export function calle(L) {
+  const F = frente(L), [lw, ld] = L.lot, zF = ld / 2, P = L.rooms.filter(r => !r.up), X0 = Math.min(...P.map(r => r.x)), Z1 = Math.max(...P.map(r => r.z + r.d)), c = (x, z, r, n) => ({ x, z, hx: r, hz: r, c: 1, s: 0, y0: 0, y1: 2, f: { m: n } });
+  const o = [{ ...huella({ m: 'metal_trash_can', x: lw / 2 - .8, z: zF + .9, r: .5 }) }, { ...huella({ m: 'utility_box_01', x: -lw / 2 - 5.5, z: zF + .4, r: 0 }) }, { x: -lw / 2 + 1.2, z: zF - .12, hx: .31, hz: .15, c: 1, s: 0, y0: 0, y1: 1.7, f: { m: 'medidor' } }, c(-lw / 2 + .6, zF + 2.35, .09, 'poste'), c(-lw / 2 - 2.2, -ld / 2 + 2, .2, 'árbol'), c(lw / 2 + 6.4, zF + 1.6, .18, 'árbol'), c(-lw / 2 - 3.4, zF + 2, .18, 'árbol')];
+  if (lw > 20) o.push(c(lw / 2 - 2.2, -ld / 2 + 2.4, .2, 'árbol')); if (L.id <= 4) o.push(c(X0 + .4, Z1 + 1.26, .04, 'mástil')); return o;
+}
+
 export class Grid {
   constructor(L) {
     this.L = L; const [w, d] = L.lot;
@@ -52,6 +59,7 @@ export class Grid {
     // Sólidos: la misma huella del modelo 3D. Una celda se bloquea si una persona parada ahí pisa el mueble.
     this.sol = []; this.cerca = new Map();
     L.furn.forEach(f => { if (solido(f)) this.sumar(huella(f)); }); L.loot.forEach((f, i) => { if (solido(f)) this.sumar({ ...huella(f), li: i }); });
+    for (const h of calle(L)) this.sumar(h);
     this.acceso = L.loot.map(l => this.libreCerca(l.x, l.z));
     this.heapK = new Float64Array(n * 9); this.heapV = new Int32Array(n * 9); this.dist = new Float64Array(n); this.prev = new Int32Array(n);
   }

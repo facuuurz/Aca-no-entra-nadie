@@ -152,7 +152,7 @@ function run(level, seed, policy) {
       s.act('911');
     }
     for (const e of s.ev) {
-      if (e.k === 'grab') assert.equal(s.g.roomAt(e.th.x, e.th.z), s.g.roomAt(e.l.x, e.l.z), level.n);
+      if (e.k === 'grab') assert.equal(s.g.roomAt(e.th.x, e.th.z), s.g.roomAt(e.l.x, e.l.z), `${level.n}: ${e.l.n} en ${e.l.x.toFixed(2)},${e.l.z.toFixed(2)} tirado ${!!e.l.tir} ac ${s.g.pos(e.l.ac)} ladrón ${e.th.x.toFixed(2)},${e.th.z.toFixed(2)}`);
     }
     s.ev.length = 0;
     assert.ok(++steps <= (level.dur + 131) * 20);
