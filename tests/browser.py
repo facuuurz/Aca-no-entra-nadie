@@ -63,6 +63,77 @@ def treinta(page, capture):
     print('treinta cámaras', flush=True)
 
 
+def manos(page, capture):
+    """Puntero y teclado reales: elegir con Ctrl y con recuadro, mover arrastrando, deshacer y rehacer, plegar."""
+    base = page.evaluate("""() => {
+        G.antes = JSON.stringify([G.save.devices, G.save.money]); G.save.devices = []; G.save.money = 600; G.piso(2);
+        for (let i = 0; i < 4; i++) G.comprar('cam_wifi', {x:-1 + i * 1.3, z:3.12, r:0, wr:0});
+        G.cancelar(); G.tick(1.7); G.tick(.1);
+        return G.save.money;
+    }""")
+    page.wait_for_timeout(400)
+    page.evaluate('G.tick(.05)')
+    def spot(i):
+        return page.evaluate("""i => { const w = [...G.V.dv.values()].find(w => w.d.uid === G.save.devices[i].uid), v = w.obj.position.clone().project(G.S.cam);
+            return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }""", i)
+    pts = [spot(i) for i in range(4)]
+    page.mouse.click(*pts[0])
+    assert page.evaluate('G.elegidos.size') == 1
+    page.keyboard.down('Control')
+    page.mouse.click(*pts[1])
+    page.keyboard.up('Control')
+    assert page.evaluate('G.elegidos.size') == 2
+    assert '2 elegidos' in page.locator('#selb').inner_text()
+    capture('seleccion')
+    page.keyboard.press('Escape')
+    assert page.evaluate('G.elegidos.size') == 0
+    x0, x1 = min(p[0] for p in pts) - 45, max(p[0] for p in pts) + 45
+    y0, y1 = min(p[1] for p in pts) - 45, max(p[1] for p in pts) + 45
+    page.keyboard.down('Shift')
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move(x1, y1, steps=4)
+    page.mouse.up()
+    page.keyboard.up('Shift')
+    assert page.evaluate('G.elegidos.size') == 4, 'recuadro'
+    page.locator('#selb [data-a=up]').click()
+    page.locator('[role=alertdialog] [data-r="1"]').click()
+    page.wait_for_function('G.save.devices.every(d => d.lv === 2)')
+    assert page.evaluate('G.save.money') == base - 360
+    page.keyboard.press('z')
+    assert page.evaluate('G.save.money') == base and page.evaluate('G.save.devices.every(d => !d.lv)')
+    page.keyboard.press('y')
+    assert page.evaluate('G.save.devices.every(d => d.lv === 2)')
+    # Mover conserva identidad, nivel e inversión.
+    page.wait_for_timeout(300)
+    page.keyboard.press('Escape')
+    page.evaluate('G.tick(.05)')
+    page.mouse.click(*pts[0])
+    old = page.evaluate('[G.sel.uid, G.sel.x, G.sel.lv, G.sel.paid]')
+    page.mouse.move(*pts[0])
+    page.mouse.down()
+    page.mouse.move(pts[0][0] - 12, pts[0][1] + 4)
+    page.wait_for_timeout(250)
+    page.mouse.move(pts[0][0] - 22, pts[0][1] + 6, steps=3)
+    page.mouse.up()
+    new = page.evaluate('[G.sel?.uid, G.sel?.x, G.sel?.lv, G.sel?.paid]')
+    assert new[0] == old[0] and new[1] != old[1] and new[2:] == old[2:], (old, new)
+    page.keyboard.press('Escape')
+    page.evaluate('document.activeElement?.blur()')
+    tall = page.locator('#pie').bounding_box()['height']
+    page.keyboard.press('k')
+    assert page.locator('#cuerpo').is_hidden() and page.locator('#bGo').is_visible()
+    assert page.locator('#pie').bounding_box()['height'] < tall / 2
+    capture('plegado')
+    page.keyboard.press('k')
+    page.keyboard.press('m')
+    assert page.evaluate('G.op.mudo') == 1
+    page.keyboard.press('m')
+    page.evaluate("() => { [G.save.devices, G.save.money] = JSON.parse(G.antes); return G.refrescar(); }")
+    page.evaluate('G.piso(0); G.tick(1.7)')
+    print('selección, recuadro, mover y deshacer', flush=True)
+
+
 def carteles(page, capture):
     """El miedo y la acción se leen a la vez, y nadie aparece antes de ser descubierto."""
     r = page.evaluate("""() => {
@@ -156,6 +227,7 @@ def test(page, url, shots):
     locked = page.evaluate("document.querySelector('#lvls').innerHTML")
     for leak in ('pisos', 'Chalet', 'chalet', 'title=', 'data-l'):
         assert leak not in locked, leak
+    manos(page, capture)
     treinta(page, capture)
     if enhanced:
         if page.locator('#intel').is_hidden():
