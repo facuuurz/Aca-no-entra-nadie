@@ -73,7 +73,7 @@ La casa 5 baja más porque antes parte de sus texturas ya se había bajado de m�
 | Opción | Motivo |
 |---|---|
 | Recomprimir pisos y paredes en WebP | A calidad 80 pasan de 4.772 a 4.665 KB |
-| AVIF | A calidad parecida, entre 17 % menos y 7 % más, según la textura |
+| AVIF | Con el mismo error medido (PSNR), pesa entre 1 % y 5 % más que WebP en las tres texturas comparables |
 | KTX2 | No se midió. Reduciría memoria de video, pero suma un transcodificador |
 | Minificar | three r186 no publica versión minificada y haría falta otra herramienta para armar el ZIP. three pesa 417 KB con gzip |
 
