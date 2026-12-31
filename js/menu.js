@@ -10,4 +10,3 @@ const TOUCH = {
   noc: ['De noche', [['Sirena, Luces, Voz, 911', 'Asustar y pedir ayuda'], ['Cámaras', 'Ver las cámaras'], ['Arrastrar', 'Mirar por tu cuenta']]]
 };
 export function controles(touch, first) { const D = touch ? TOUCH : PC, o = [first, ...['dia', 'noc'].filter(k => k !== first)]; return o.map(k => `<h3>${D[k][0]}</h3><dl>${D[k][1].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`).join('') + (touch ? '' : `<h3>En cualquier momento</h3><dl><div><dt>${K('Esc')} ${K('P')}</dt><dd>Abrir y cerrar este menú</dd></div></dl>`); }
-export const OP0 = { vol: 100, mov: 1 };
