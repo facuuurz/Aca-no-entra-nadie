@@ -1,50 +1,55 @@
 // Personas y animales: ladrones, policías, perro, gansos
-import { T, SKU, glb, mesh, std } from './kit.js';
+import { T, SKU, glb } from './kit.js';
+import { CLIPS } from './clips.js';
+import { Cuerpo, Marcha, C, clamp, damp, suave, ang } from './pose.js';
+import { RASGO, FONDO, ALIAS, POSE } from './poses.js';
 let LIB;
-export async function loadAnims() {
-  if (LIB) return LIB; const a = await glb('p/anims'); LIB = {}; for (const c of a.animations) {
-    const n = c.name.replace(/^m_/, '').replace(/_01$/, ''); const loco = /^(walk|run)/.test(n); for (const t of c.tracks) if (/^Bip01\.position/.test(t.name)) { const v = t.values = Float32Array.from(t.values), k = v.length; if (loco) c.speed = Math.abs(v[k - 1] - v[2]) / c.duration; for (let i = 0; i < k; i += 3) { if (loco) { v[i] = 0; v[i + 2] = 0; } else { v[i] *= .5; v[i + 2] *= .5; } } } LIB[n] = c;
-  } return LIB;
-}
-const MAP = { camina: null, corre: 'run_fast', fuerza: 'try_door_inwards', trabaja: 'work_mid', roba: 'crouch_in', trepa: 'work_mid', baja: 'crouch_in', vault: 'crouch_in', stun: 'idle_nervous', atado: 'crouch_idle', baila: 'dancing_cool', detenido: 'listen_door', quieto: 'idle_neutral', mira: 'idle_look_around', saluda: 'wave', festeja: 'cheer', enojado: 'gestic_talk_angry' };
-const WALK = { walk_slow: 'walk_slow', walk_cool: 'walk_neutral', walk_fast: 'walk_fast', walk_neutral: 'walk_neutral' };
-const maskDone = new Map();
+export async function loadAnims() { if (LIB) return LIB; const a = await glb('p/anims'); LIB = {}; for (const c of a.animations) LIB[c.name] = c; return LIB; }
+const maskDone = new Map(), DAMA = /Female/;
+const MOVIL = new Set(['quieto', 'camina', 'sigilo', 'corre', 'escoltado', 'escolta', 'miraCam', 'suelta', 'susto', 'tropieza']);
 export class Person {
-  constructor(o) { this.o = o; this.g = new T.Group(); this.cur = null; this.ac = {}; }
+  constructor(o) { this.o = o; this.g = new T.Group(); this.cur = null; this.k = 'quieto'; this.T = Math.random() * 9; this.te = 0; this.ac = {}; this.x = {}; this.h0 = { an: 'quieto' }; this.lod = 0; this.deb = 0; this.caida = 0; this.vv = 0; this.aa = 0; this.ww = 0; }
   async init() {
-    await loadAnims(); const src = await glb('p/' + this.o.model); const m = this.m = SKU.clone(src.scene); this.g.add(m); m.updateMatrixWorld(true); let eye = null; m.traverse(b => { if (/Bip01_L_?Eye$|LEye$/.test(b.name)) { eye = b.getWorldPosition(new T.Vector3()); } if (b.name === 'Bip01_R_Hand') this.hand = b; if (b.name === 'Bip01_Head') this.head = b; if (/^Bip01_Spine[12]?$/.test(b.name)) (this.spine ||= []).push(b); });
-    m.traverse(s => { if (!s.isMesh) return; s.castShadow = true; s.receiveShadow = true; s.frustumCulled = false; const n = s.material.name || ''; if (this.o.mask && /opac/.test(n)) { s.visible = false; return; } s.material = s.material.clone(); s.material.envMapIntensity = .8; if (/opac/.test(n)) { s.material.alphaTest = .4; s.material.transparent = false; s.material.side = T.DoubleSide; } if (this.o.tint && /body/.test(n)) s.material.color.set(this.o.tint);
+    await loadAnims(); const src = await glb('p/' + this.o.model); const m = this.m = SKU.clone(src.scene); this.g.add(m); m.updateMatrixWorld(true); let eye = null; m.traverse(b => { if (/Bip01_L_?Eye$|LEye$/.test(b.name)) { eye = b.getWorldPosition(new T.Vector3()); } if (b.name === 'Bip01_R_Hand') this.hand = b; if (b.name === 'Bip01_L_Hand') this.handL = b; if (b.name === 'Bip01_Head') this.head = b; });
+    m.traverse(s => { if (!s.isMesh) return; s.castShadow = true; s.receiveShadow = true; s.frustumCulled = false; const n = s.material.name || ''; if (this.o.mask && /opac/.test(n)) { s.visible = false; return; } s.material = s.material.clone(); (this.mats ||= []).push(s.material); s.material.envMapIntensity = .8; if (/opac/.test(n)) { s.material.alphaTest = .4; s.material.transparent = false; s.material.side = T.DoubleSide; } if (this.o.tint && /body/.test(n)) s.material.color.set(this.o.tint);
       if (this.o.mask && eye) { const key = s.geometry.uuid; if (!maskDone.has(key)) { const g = s.geometry.clone(), c = g.attributes.position.count, col = new Float32Array(c * 3), v = new T.Vector3(), isH = /head/.test(n); for (let i = 0; i < c; i++) { s.getVertexPosition(i, v); v.applyMatrix4(s.matrixWorld); let k = 1; if (Math.abs(v.x) > .53 && v.y < 1.2) k = .05; else if (isH && v.y > eye.y - .2 && !(Math.abs(v.y - eye.y) < .02 && v.z > eye.z - .05 && Math.abs(v.x) < .062)) k = .045; col.set([k, k, k], i * 3); } g.setAttribute('color', new T.BufferAttribute(col, 3)); maskDone.set(key, g); } s.geometry = maskDone.get(key); s.material.vertexColors = true; } });
-    this.mx = new T.AnimationMixer(m); this.play('quieto', 0); return this;
+    const r = this.r = RASGO[this.o.id] || RASGO[this.o.rol] || (DAMA.test(this.o.model) ? RASGO.dama : RASGO.base);
+    this.cuerpo = new Cuerpo(this.g, m); this.marcha = new Marcha([...new Set([r.marcha, CLIPS[r.marcha].v < 1.4 ? DAMA.test(this.o.model) ? 'walk_f' : 'walk_fast' : 'run_slow', 'run_slow', r.corre, 'run_fast'])].sort((a, b) => CLIPS[a].v - CLIPS[b].v)); this.oq = { con: this.marcha.con, quieto: true, gira: false, alturaEn: null, lk: null, manoMundo: null };
+    this.mx = new T.AnimationMixer(m); this.fondo = this.accion(r.reposo); this.fondo.w = 1; this.fondo.a.time = Math.random() * 3; this.pesos(); this.mx.update(0); return this;
   }
-  play(k, f = .25) {
-    let n = MAP[k] ?? (k === 'camina' ? WALK[this.o.walk] || 'walk_neutral' : k); if (k === 'corre' && this.o.funny) n = 'run_funny_02'; if (k === 'baila' && this.o.alt) n = 'dancing_silly';
-    const c = LIB[n];
-    if (!c || this.cur === n && this.k === k) return;
-    // El salto, la bajada y el robo comparten clip, pero no el bucle ni la pose inicial.
-    const a = this.ac[n] ||= this.mx.clipAction(c);
-    const once = k === 'detenido' || k === 'roba';
-    a.reset().setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity);
-    a.clampWhenFinished = once;
-    if (k === 'detenido') a.time = 2;
-    if (k === 'vault' || k === 'baja') a.time = 3.4;
-    a.setEffectiveWeight(1).play();
-    if (this.act && this.act !== a) this.act.crossFadeTo(a, f, false);
-    this.act = a; this.cur = n; this.k = k; this.clip = c;
+  accion(n) { if (this.ac[n]) return this.ac[n]; const a = this.mx.clipAction(LIB[n] || LIB.idle_neutral), lo = !!CLIPS[n]?.v; a.setLoop(T.LoopRepeat, Infinity); if (lo) a.setEffectiveTimeScale(0); a.setEffectiveWeight(0); a.play(); return this.ac[n] = { n, a, w: 0, lo, d: a.getClip().duration }; }
+  // compatibilidad: elegir un estado por nombre
+  play(k, f) { k = ALIAS[k] || k; if (this.h0.an !== k) this.h0.an = k; if (!this.cur) this.cur = k; }
+  update(dt, v) { this.h0.v = v; this.anima(dt, this.h0, VACIO); }
+  pesos() { const mov = this.enMarcha ? this.marcha.mov : 0; let s = 0; for (const n in this.ac) { const q = this.ac[n]; if (!q.lo) s += q.w; } s = s || 1; for (const n in this.ac) { const q = this.ac[n], w = q.lo ? 0 : q.w / s * (1 - mov); q.a.enabled = w > .001; q.a.setEffectiveWeight(w); if (!w) q.a.enabled = false; } if (mov > .001) for (const c of this.marcha.l) if (c.w > .001) { const q = this.accion(c.n); q.a.enabled = true; q.a.setEffectiveWeight(c.w * mov); q.a.time = this.marcha.f * q.d; } }
+  // h: estado del contrato. x: puntos del entorno (en el espacio de la persona o del mundo) que prepara la vista.
+  anima(dt, h, x = VACIO) {
+    this.deb += dt; if (this.lod && (this.nl = (this.nl || 0) + 1) % (this.lod > 1 ? 6 : 2)) return; dt = Math.min(.2, this.deb); this.deb = 0; if (dt <= 0) return;
+    const g = this.g.position, c = this.cuerpo, ch = c.ch, r = this.r; let k = ALIAS[h.an] || h.an || 'quieto'; this.T += dt;
+    if (this.cur == null) { this.gx = null; c.suelta(); this.caida = h.fall > .4 ? 1 : 0; this.te = 0; }
+    if (k !== this.k || this.cur == null) { if (k === 'esposado' && this.k !== 'esposado') this.dero = this.k === 'rodillas'; if (k !== this.k) this.te = 0; this.k = k; this.cur = k; const q = FONDO[k]; if (q) { const n = q.b && this.o.alt ? q.b : q.c, a = this.accion(n); a.a.reset(); a.a.setLoop(q.una ? T.LoopOnce : T.LoopRepeat, q.una ? 1 : Infinity); a.a.clampWhenFinished = !!q.una; a.a.setEffectiveTimeScale(q.q || 1); a.a.play(); this.fondo = a; } else this.fondo = this.accion(r.reposo); }
+    this.te += dt;
+    // velocidad, aceleración y giro medidos sobre lo que de verdad se movió
+    const ry = this.g.rotation.y; if (this.gx == null) { this.gx = g.x; this.gz = g.z; this.gr = ry; this.vv = 0; } let dx = g.x - this.gx, dz = g.z - this.gz, v = Math.hypot(dx, dz) / dt; if (v > 9) { v = this.vv; c.suelta(); } this.gx = g.x; this.gz = g.z; const w = ang(ry - this.gr) / dt; this.gr = ry;
+    this.aa = damp(this.aa, clamp((v - this.vv) / dt, -9, 9), 6, dt); this.vv = damp(this.vv, v, 18, dt); this.ww = damp(this.ww, clamp(w, -6, 6), 8, dt);
+    const anda = this.enMarcha = !FONDO[k] && k !== 'trepa' && k !== 'baja' && k !== 'salta'; this.marcha.paso(anda ? v : 0, dt); if (!anda) this.marcha.mov = 0;
+    for (const n in this.ac) { const q = this.ac[n]; if (!q.lo) q.w = damp(q.w, q === this.fondo ? 1 : 0, k === 'estornuda' ? 12 : 7, dt); if (q.w < .004) q.w = q === this.fondo ? .01 : 0; }
+    this.pesos(); this.mx.update(dt);
+    // canales
+    ch.limpia(); const s = clamp(this.shake || 0, 0, 1), f = this.marcha.f * 6.2832, mv = this.marcha.mov, run = suave(1.7, 2.6, this.vv), T0 = this.T;
+    ch.mas('tx', r.enc + .012 * Math.sin(T0 * (1.7 + s * 3)) + s * .1); ch.mas('hx', r.cab - r.enc * .6); ch.mas('cy', -r.flex + r.reb * Math.sin(f * 2) * mv); ch.mas('tz', r.vai * Math.sin(f) * mv); ch.mas('cx', r.vai * .28 * Math.sin(f) * mv); ch.mas('ty', r.hom * Math.sin(f + 1.2) * mv);
+    if (r.ner && k === 'quieto') ch.mas('hy', r.ner * .5 * Math.sin(T0 * 1.1) * Math.sin(T0 * .37)); if (r.codo) { ch.mas('lx', r.codo * 2); ch.mas('rx', -r.codo * 2); }
+    if (s > .02) { ch.mas('ty', Math.sin(T0 * 31) * s * .02); ch.mas('tz', Math.sin(T0 * 27 + 1) * s * .02); }
+    if (mv > .2) { ch.mas('px', clamp(this.aa * .03, -.16, .2) + run * .06); ch.mas('pz', clamp(-this.vv * this.ww * .035, -.22, .22)); }
+    if (h.carga && (anda || k === 'trepa')) POSE[h.carga > 1 ? 'lleva2' : 'lleva1'](ch, this, h, x);
+    POSE[k === 'subeAuto' || k === 'bajaAuto' ? 'auto' : k]?.(ch, this, h, x);
+    const abajo = k === 'levanta' ? 0 : k === 'cae' ? 1 : h.fall ? Math.min(1, h.fall * 1.6) : 0; if (abajo > .5 && this.caida < .05) this.frente = this.k0 === 'tropieza' || h.tr; this.k0 = k; this.caida += clamp(abajo - this.caida, -dt * 1.15, dt * (this.dy > 0 ? 1.4 : 3.4)); if (this.caida > .005) POSE.piso(ch, this, this.caida, this.frente);
+    this.hk = Math.max(0, (this.hk || 0) - dt * 2.1); if (this.hk) { const q = Math.sin((1 - this.hk) * 9.5) * this.hk; ch.v[C.tx] -= q * .12; ch.v[C.tz] += q * (this.hs || 1) * .1; ch.v[C.hx] += q * .1; }
+    if (this.look) ch.mas('hx', -this.look);
+    ch.paso(dt);
+    const o = this.oq; o.quieto = mv < .3; o.gira = Math.abs(this.ww) > .4; o.alturaEn = x.alturaEn || null; o.lk = h.lk && !this.caida ? h.lk : null; o.lky = x.lky; o.manoMundo = x.manoMundo || null; o.pies = o.manos = this.lod < 2; o.mide = this.mide; if (!anda && !MOVIL.has(k)) { o.con = UNO; } else o.con = this.marcha.con; c.resuelve(dt, o);
   }
-  update(dt, v) { if (this.act) { this.act.timeScale = this.clip.speed ? Math.max(.4, (v || 1) / this.clip.speed) : 1; if (this.k === 'vault') this.act.timeScale = 0; if (this.k === 'detenido' && this.act.time > 3.7) this.act.paused = true; } this.mx.update(dt); this.react(dt); }
-  // golpe: el torso se dobla y rebota. Miedo: tiembla. Mira al dueño con la cabeza
-  react(dt) { this.hk = Math.max(0, (this.hk || 0) - dt * 2.1); const T0 = this.tm = (this.tm || 0) + dt, h = this.hk ? Math.sin((1 - this.hk) * 9.5) * this.hk * .5 : 0, s = this.shake || 0; if (this.spine && (h || s > .02)) for (const b of this.spine) { b.rotateZ(h * .55 + Math.sin(T0 * 31) * s * .012); b.rotateX(h * (this.hs || 1) * .5 + Math.sin(T0 * 27 + 1) * s * .012); } if (this.head) { this.lk0 = (this.lk0 || 0) + ((this.look || 0) - (this.lk0 || 0)) * Math.min(1, dt * 7); if (Math.abs(this.lk0) > .01) this.head.rotateX(this.lk0); if (h) this.head.rotateZ(h * .8); } }
+  dispose() { this.mx.stopAllAction(); this.mx.uncacheRoot(this.m); this.g.traverse(o => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); for (const m of this.mats || []) m.dispose(); }
 }
-// Animación de cuatro patas y de ganso, moviendo los huesos a mano
-export class Beast {
-  constructor(kind) { this.kind = kind; this.g = new T.Group(); this.ph = Math.random() * 6; this.jaw = 0; }
-  async init() { const src = await glb(this.kind === 'perro' ? 'p/Dog_GermanShepard_01' : 'p/Bird_Goose_White_01'); const m = SKU.clone(src.scene); this.g.add(m); this.b = {}; m.traverse(o => { if (o.isBone) { const n = o.name.replace(/^(dog|goose)_/, ''); this.b[n] = o; o.userData.q = o.quaternion.clone(); } if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); return this; }
-  rot(n, a, ax = 'z') { const b = this.b[n]; if (!b) return; Beast.e.set(ax === 'x' ? a : 0, ax === 'y' ? a : 0, ax === 'z' ? a : 0); b.quaternion.copy(b.userData.q).multiply(Beast.q.setFromEuler(Beast.e)); }
-  update(dt, v, an, t) {
-    this.ph += dt * (v > .05 ? 3 + v * (this.kind === 'perro' ? 4.2 : 6) : 0); const p = this.ph, A = v > .05 ? Math.min(.75, .25 + v * .16) : 0, run = v > 2; this.jaw = Math.max(0, this.jaw - dt * 5);
-    if (this.kind === 'perro') { const o = run ? .5 : Math.PI; const leg = (s, a, off) => { const w = Math.sin(p + off); this.rot(s + (a ? '_UpperArm' : '_Thigh'), w * A); this.rot(s + (a ? '_Forearm' : '_Calf'), Math.max(0, Math.cos(p + off)) * A * (a ? -.9 : -.8)); }; leg('L', 1, 0); leg('R', 1, o); leg('L', 0, run ? Math.PI : Math.PI); leg('R', 0, run ? Math.PI + .5 : 0); this.rot('Tail', Math.sin(t * (an === 'quieto' ? 9 : 5)) * .35, 'y'); this.rot('Neck', an === 'ataca' ? Math.sin(t * 14) * .12 - .15 : an === 'come' ? .7 + Math.sin(t * 9) * .1 : Math.sin(t * .8) * .08); this.rot('Xtra_Mouth', this.jaw * -.45); this.g.children[0].position.y = Math.abs(Math.sin(p)) * (run ? .07 : .015); }
-    else { this.rot('L_Thigh', Math.sin(p) * A); this.rot('R_Thigh', -Math.sin(p) * A); this.g.children[0].rotation.z = Math.sin(p) * .09 * (A > 0); const f = an === 'ataca' || an === 'corre' ? 1 : 0; this.fl = T.MathUtils.damp(this.fl || 0, f, 6, dt); const w = this.fl * (.7 + Math.sin(t * 22 + this.ph) * .5); this.rot('L_UpperArm', w, 'y'); this.rot('R_UpperArm', -w, 'y'); this.rot('Neck', f ? .35 : Math.sin(t * .7 + this.ph) * .12); this.rot('Neck1', f ? .3 : 0); this.rot('Mouth', this.jaw * .4); }
-  }
-}
-Beast.e = new T.Euler(); Beast.q = new T.Quaternion();
+const VACIO = {}, UNO = [1, 1];
+export { Beast } from './animales.js';
