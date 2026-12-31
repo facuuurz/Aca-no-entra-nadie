@@ -12,7 +12,7 @@ Revisado el 31/12/2026. La existencia, el último commit y la licencia se leyero
 | [three.js](https://github.com/mrdoob/three.js) | Render y animación | 2026-12 | MIT | Sí | Ya incluido | Se mantiene |
 | [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) | Malla de navegación | 2026-10 | MIT | Sí | Otro módulo WebAssembly | Descartado: el costo de cada celda cambia por ladrón (miedo, ruido, trabas) y eso ya lo resuelve la grilla propia |
 | [three-pathfinding](https://github.com/donmccurdy/three-pathfinding) | Rutas sobre malla | 2026-10 | MIT | Sí | 368 kB sin comprimir | Descartado: no admite costos por persona ni por abertura |
-| [Yuka](https://github.com/Mugen87/yuka) | IA y movimiento autónomo | ver nota | MIT | Sí | 1 MB sin comprimir | Descartado como dependencia, npm sin cambios desde 2022. Se tomó la idea de percepción con memoria |
+| [Yuka](https://github.com/Mugen87/yuka) | IA y movimiento autónomo | 2023-01 | MIT | Sí | 1 MB sin comprimir | Descartado: sin cambios desde 2023. La visión, el oído y la memoria de los guardianes son código propio |
 | [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | Rayos contra mallas | 2026-12 | MIT | Sí | 2,6 MB sin comprimir | Descartado: los únicos rayos son los del puntero contra paredes |
 | [tween.js](https://github.com/tweenjs/tween.js) | Interpolaciones | 2026-11 | MIT | Sí | 224 kB sin comprimir | Descartado: las transiciones son CSS y curvas propias |
 | [howler.js](https://github.com/goldfire/howler.js) | Audio | 2025-11 | MIT | Sí | 318 kB sin comprimir | Descartado: el juego ya mezcla cuatro canales con Web Audio |
@@ -43,7 +43,7 @@ Revisado el 31/12/2026. La existencia, el último commit y la licencia se leyero
 | [Godot](https://github.com/godotengine/godot), [LimboAI](https://github.com/limbonaut/limboai), [Terrain3D](https://github.com/TokisanGames/Terrain3D) | 2026-12 | MIT | Sin migración: se perdería el juego sin descarga y las pruebas actuales, sin ganancia demostrada |
 | [Effekseer](https://github.com/effekseer/Effekseer) | 2026-10 | MIT | Descartado: las partículas propias alcanzan |
 | [unity-mcp](https://github.com/CoplayDev/unity-mcp), [Unreal_mcp](https://github.com/ChiR24/Unreal_mcp), [genex-desktop](https://github.com/genex-games/genex-desktop) | 2026-12 | MIT | No aplican a un juego web sin motor externo |
-| [Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios), [threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 2026-11 y 2026-12 | MIT | Consultados como referencia. No se instalaron ni se ejecutaron sus instrucciones |
+| [Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios), [threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 2026-11 y 2026-12 | MIT | Se verificó que existen. No se instalaron ni se siguieron sus instrucciones |
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | 2026-12 | Apache-2.0 | Lista de recursos, sin uso directo |
 | [webgpu-claude-skill](https://github.com/dgreenheck/webgpu-claude-skill) | 2026-04 | Sin archivo de licencia | Descartado: sin licencia no se puede reutilizar |
 | [Sangria](https://github.com/facuuurz/Sangria) | 2026-12 | Sin archivo de licencia | Proyecto propio de Facundo. No se copió nada |
