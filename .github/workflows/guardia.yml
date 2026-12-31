@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          for file in js/*.js; do node --check "$file"; done
+          for file in js/*.js; do node --input-type=module --check < "$file" || exit 1; done
           node --test tests/*.test.mjs
       - run: |
           python tools/build.py

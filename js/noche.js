@@ -65,6 +65,7 @@ const ROJO = 'var(--r)', VERDE = 'var(--g)', AMA = 'var(--y)';
 export function onEv(e) {
   record(G.incidents, e, G.sim); const { V, S, grid } = G;
   const h = e.th, p = h ? pan(h.x) : 0, F = V.fx, hx = h ? grid.rx(h.x) : 0, hy = h ? grid.fy(h.x) + h.y : 0, ox = e.o ? grid.rx(e.o.x) : 0, oy = e.o?.y0 || 0, at = h ? [hx, hy + 1.4, h.z] : [0, 2, 0];
+  if (A.suceso(e.k, p)) return;
   switch (e.k) {
     case 'alert': log(e.m, h ? '' : 'bad', e); A.alert(); if (e.d?.x != null) { const x = grid.rx(e.d.x), y = 2.2 + grid.fy(e.d.x); pop(x, y + .4, e.d.z, '!', '#ff5a50'); borde(x, y, e.d.z, 'sentir', AMA, '#161300'); } break;
     case 'seen': log(e.m, '', e); if (!S.cctv && !G.feedPin) { const i = G.sim.dev.findIndex(d => d.see === h); if (i >= 0) { G.feed = i; feedTabs(); } } break;
@@ -83,7 +84,7 @@ export function onEv(e) {
     case 'pipe': log(e.m, 'bad', e); borde(...at, 'alerta', ROJO); A.play('metal', .5, .7, p); moment(e, 5.5); break;
     case 'cae': { log(e.m, 'good', e); if (hy > .3) A.play('whoosh', .6, .8, p); G.cayendo = h; } moment(e, 9.5, 1); break;
     case 'pum': A.play('punch', .9, .9, p); A.play('horn', .4); pop(...at, '¡PUM!', '#fff'); S.shake = calma() ? 0 : .05; break;
-    case 'esposas': A.play('unlock', .8, 1.3, p); A.tone(2100, .05, .06, 'square'); break; case 'cargado': A.play('slam', .4, 1.6, p); break; case 'porton': log(e.m); A.play('metal', .6, .6); break; case 'abren': A.play('unlock', .5, 1, p); break; case 'retiro': case 'espera': log(e.m); break; case 'cayo': A.play(grid.up(h.x) || h.inside ? 'stepW' : 'stepG', .7, .7, p); if (e.h > 1) F.burst(hx, hy + .05, h.z, 8, { c: '#8a8272', v: .9, up: .6, l: .4, s: .04 }); break; case 'zafa': log(e.m, 'bad', e); borde(...at, 'alerta', ROJO); A.play('whoosh', .6, 1, p); moment(e, 7); break;
+    case 'porton': log(e.m); A.play('metal', .6, .6); break; case 'abren': A.play('unlock', .5, 1, p); break; case 'retiro': case 'espera': log(e.m); break; case 'cayo': A.play(grid.up(h.x) || h.inside ? 'stepW' : 'stepG', .7, .7, p); if (e.h > 1) F.burst(hx, hy + .05, h.z, 8, { c: '#8a8272', v: .9, up: .6, l: .4, s: .04 }); break; case 'zafa': log(e.m, 'bad', e); borde(...at, 'alerta', ROJO); A.play('whoosh', .6, 1, p); moment(e, 7); break;
     case 'burro': log(e.m, 'good', e); if (e.tr) { A.play('punch', .6, 1.1, p); A.play('horn', .3); } else if (e.foto) A.play('shutter', .7); pop(...at, e.foto ? '¡Flash!' : '¡Burro!', '#ffd23a'); moment(e, 6.5); break;
     case 'hack0': log(e.m, 'bad', e); borde(...at, 'sentir', ROJO); A.tone(880, .5, .08, 'square', 1760); pop(...at, 'Hackeando', '#3dff8a'); break; case 'hack': log(e.m, 'bad', e); A.play('stat', .5); banner('Te hackearon', e.m, 1); moment(e, 7); break;
     case 'cut': log(e.m, 'bad', e); banner('Cortaron la luz', 'Fueron directo al medidor', 1); break; case 'power': log(e.m, e.bad ? 'bad' : 'good'); if (e.src === 'red') A.play('up', .6); else { A.play('down', 1); S.shake = .04; } break; case 'ups': log(e.m, 'bad'); A.play('down', .8); break;
