@@ -46,7 +46,7 @@ const PANELES = ['top', 'pClock', 'der', 'bInf', 'intel', 'insp', 'taller', 'pie
 function title() {
   G.ph = 'title'; $('title').hidden = false; for (const i of PANELES) $(i).hidden = true; $('selb')?.remove(); $('lab').innerHTML = ''; G.S.setNight(.86); G.V.lv = 2; mostrarCobertura(); pintarCampania(play); pintarDiaria(challenge); G.demo ||= mkDemo();
 }
-async function mkDemo() { const p = await new Person({ model: 'Male_Adult_18', mask: true, walk: 'walk_slow' }).init(); G.demoP = p; G.S.scene.add(p.g); }
+async function mkDemo() { const p = await new Person({ model: 'Male_Adult_18', mask: true, walk: 'walk_slow' }).init(); G.demoP = p; p.g.visible = G.ph === 'title'; G.S.scene.add(p.g); }
 async function challenge() { A.init(); $('title').hidden = true; $('res').hidden = true; await cargando(async () => { G.daily = turnoDe(); G.save = G.daily.save; nextUid(); G.cat = 'ver'; await openLevel(G.daily.level); }); plan(); }
 async function play(n) { A.init(); $('title').hidden = true; if (n !== G.save.lv) await casaNueva(n); else { adelanto(); plan(); } }
 function adelanto() { const S = G.save, L = G.L; if (!S.adv[L.id]) { S.adv[L.id] = 1; S.money += L.budget; } persist(); }
