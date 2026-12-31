@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Sim, Grid, upsWh } from '../js/sim.js';
+import { preparar, defender, PLANES } from './ayuda.mjs';
 import { DEV, THIEF, LEVELS, PROTOCOLS } from '../js/data.js';
 
 const save = (devices = [], protocol = 'manual') => ({ devices, protocol, used: {}, nerf: {} });
@@ -188,43 +189,15 @@ test('216 noches, 8 casas y tres estrategias a 20 Hz', () => {
   }
 });
 
-// Carga sintética de la simulación. El navegador valida la colocación por separado.
-test('las últimas tres casas son defendibles con una red avanzada', () => {
-  for (const level of LEVELS.slice(5)) {
-    const devices = ['espinas', 'cerco', 'vecinal', 'monitoreo', 'central', 'ups', 'g4',
-      'concertina', 'poe', 'generador', 'antijam'].map(t => ({ t }));
-    for (const side of [-1, 1]) {
-      devices.push({ t: 'sirena_ext', x: side * 5, z: 4, r: 0 },
-        { t: 'sirena_int', x: side * 4, z: 2, r: Math.PI });
+test('las últimas tres casas se pueden defender con más de una estrategia', () => {
+  for (const id of [6, 7, 8]) {
+    const level = LEVELS[id - 1], gana = [];
+    for (const plan of PLANES) {
+      let wins = 0;
+      for (let seed = 1; seed <= 3; seed++) wins += Number(defender(level, preparar(level, { ...save(), money: 1500 * id }, plan), seed * 41).result.win);
+      if (wins >= 2) gana.push(plan);
     }
-    for (const [loot, { x, z }] of level.loot.entries()) {
-      devices.push({ t: 'caja', loot, x, z, r: 0 });
-      for (const t of ['cumbia', 'bloquecitos']) devices.push({ t, x, z, r: 0 });
-    }
-    for (const o of new Grid(level).ops) {
-      if (o.ext && ['window', 'door'].includes(o.t)) {
-        devices.push({ t: 'magnetico', op: o.i, x: o.x, z: o.z, r: 0 });
-      }
-    }
-    const tech = { monitoreo: 3, sirena_ext: 2, caja: 3, bloquecitos: 3, cumbia: 3, cerco: 3 };
-    for (const d of devices) if (tech[d.t]) d.lv = tech[d.t];
-    const upgrades = devices.reduce((cost, d) => cost + DEV[d.t].up.slice(0, (d.lv || 1) - 1).reduce((sum, u) => sum + u[1], 0), 0);
-    const price = devices.reduce((cost, d) => cost + DEV[d.t].p, upgrades);
-    let wins = 0;
-    for (let seed = 1; seed <= 3; seed++) {
-      const s = new Sim(level, save(devices, 'luces'), seed);
-      while (!s.over) {
-        s.step(.05);
-        if (s.th.some(t => s.live(t) && t.seen > 0 && !t.flee)) {
-          s.act('sirena');
-          s.act('luces');
-        }
-        s.ev.length = 0;
-      }
-      assert.ok(!s.th.some(t => s.live(t)));
-      wins += Number(s.result.win);
-    }
-    console.log(level.id, 'avanzada', wins, price);
-    assert.ok(wins >= 1, level.n);
+    console.log(id, 'avanzada', gana.join(' '));
+    assert.ok(gana.length >= 2, level.n + ': ' + gana);
   }
 });

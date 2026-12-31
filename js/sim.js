@@ -229,7 +229,7 @@ export class Sim {
   exit(th) { const g = this.g, c = g.cell(th.x, th.z), z = this.L.lot[1] / 2 + 2.4, X = this.L.lot[0] / 2 + 5.5; if (c < 0) { th.st = 'fin'; return; } const a = g.cell(-X, z), b = g.cell(X, z); g.flood(c, ...this.costs(th), [a, b]); let t = g.dist[a] < g.dist[b] ? a : b; if (this.police?.st === 'aca') t = g.rx(th.x) < 0 ? a : b; th.goal = { k: 'salir' }; this.setPath(th, g.path(t)); }
   setPath(th, p) { th.path = p; th.pi = 1; th.dp = null; th.trab = 0; th.st = 'anda'; }
   sees(d, th) {
-    const D = d.D; if (d.x == null) return false; let R = reach(this.S, d.t), dx = th.x - d.x, dz = th.z - d.z; const D2 = Math.hypot(dx, dz);
+    const D = d.D; if (d.x == null) return false; let R = this.alcance(d), dx = th.x - d.x, dz = th.z - d.z; const D2 = Math.hypot(dx, dz);
     if (D.cam) { if (this.isOn('niebla') && !D.term) R *= .5; if (this.fogAt(th) && !D.term) return false; if (this.lv('poe') === 3 && this.count('poe')) R *= 1.15; }
     if (D2 > R) return false; if (D.fov < 360) { let a = Math.atan2(dx, dz) - d.r; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > D.fov * Math.PI / 360 && D2 > .6) return false; }
     if (D.xray) return true; const ox = d.x + Math.sin(d.r) * .3 * (D.mount !== 'ground'), oz = d.z + Math.cos(d.r) * .3 * (D.mount !== 'ground'); return this.g.los(ox, oz, th.x, th.z);
