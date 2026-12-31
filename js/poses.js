@@ -30,7 +30,6 @@ export const FONDO = {
 export const ALIAS = { trabaja: 'palanca', detenido: 'rinde', vault: 'salta', atado: 'atado' };
 const esposas = (c, w = 1) => { c.mano('L', .05, .94, -.19, w); c.mano('R', -.05, .92, -.2, w); c.codo('L', .8, .1, -.55); c.codo('R', -.8, .1, -.55); c.pon('gL', .5); c.pon('gR', .5); };
 const arrodilla = (c, k = 1) => { c.mas('cy', -.415 * k); c.pie('L', .13, .1, -.4, 1.15, k); c.pie('R', -.13, .1, -.4, 1.15, k); c.pon('lib', k > .3 ? 1 : 0); };
-const sienta = (c, h = .13, z = .55) => { c.mas('cy', h - .9); c.pie('L', .15, .1, z, -.25); c.pie('R', -.15, .1, z - .08, -.25); c.pon('lib', 1); c.pon('rod', .25); };
 
 export const POSE = {
   quieto(c, p) { if (p.r.atras) { c.mano('L', .06, .95, -.18, .9); c.mano('R', -.04, .97, -.2, .9); c.codo('L', .8, 0, -.5); c.codo('R', -.8, 0, -.5); } },
@@ -42,7 +41,7 @@ export const POSE = {
   // Empujón con el hombro: toma envión, golpea y rebota
   fuerza(c, p, h, x) { const u = p.te % 1.15 / 1.15, g = u < .55 ? -suave(0, .5, u) * .5 : suave(.55, .64, u) - suave(.66, .95, u) * .8 - (u > .95 ? .2 * suave(.95, 1, u) : 0); c.k = 16; c.mas('tx', .16 + g * .2); c.mas('cz', g * .1); c.mas('cy', -.06); c.mas('ty', .28 * (.4 + g)); const m = x.mano; if (m) { c.mano('R', m[0], m[1], m[2]); } else c.mano('R', -.2, 1.02, .42); c.mano('L', .14, 1.3, x.plano ?? .42, .95); c.codo('L', .7, -.6, -.3); c.codo('R', -.8, -.5, -.3); c.pon('gR', .9); },
   // La barreta entra en el marco y se hace palanca con el peso del cuerpo
-  palanca(c, p, h, x) { const u = p.te % 1.5 / 1.5, g = suave(.15, .6, u) - suave(.7, .92, u), z = Math.min(.44, (x.plano ?? .48) - .06), y = (x.mano?.[1] ?? 1.02) + .1; c.k = 13; c.mas('tx', .2 - g * .16); c.mas('cy', -.1 + g * .03); c.mas('cz', -g * .07); c.mas('hx', .16); c.mano('R', -.02, y + .12 - g * .05, z - .05 - g * .13); c.mano('L', .1, y - .04, z - .02 - g * .05); c.codo('R', -.85, -.35, -.3); c.codo('L', .8, -.55, -.2); c.pon('gL', 1); c.pon('gR', 1); c.mas('ty', -.12 + g * .1); },
+  palanca(c, p, h, x) { if (x.suelo) { const g = S(p.te * 4) * .07; arrodilla(c, .9); c.k = 10; c.mas('tx', .62 - g); c.mano('R', -.05, .36 + g, .46); c.mano('L', .1, .26, .5); c.pon('gL', 1); c.pon('gR', 1); return; } const u = p.te % 1.5 / 1.5, g = suave(.15, .6, u) - suave(.7, .92, u), z = Math.min(.44, (x.plano ?? .48) - .06), y = (x.mano?.[1] ?? 1.02) + .1; c.k = 13; c.mas('tx', .2 - g * .16); c.mas('cy', -.1 + g * .03); c.mas('cz', -g * .07); c.mas('hx', .16); c.mano('R', -.02, y + .12 - g * .05, z - .05 - g * .13); c.mano('L', .1, y - .04, z - .02 - g * .05); c.codo('R', -.85, -.35, -.3); c.codo('L', .8, -.55, -.2); c.pon('gL', 1); c.pon('gR', 1); c.mas('ty', -.12 + g * .1); },
   abre(c, p, h, x) { const k = clamp(p.te / .7, 0, 1), m = x.mano; c.k = 12; if (m) c.mano('R', m[0], m[1], m[2] + .1 * k); else c.mano('R', -.2, 1.02, .42 + .1 * k); c.codo('R', -.7, -.7, -.2); c.pon('gR', .9); c.mas('tx', .08 + .06 * k); },
   // Manos y pies alternados. Cada uno queda clavado en el caño mientras el cuerpo sube.
   trepa(c, p, h, x) {
@@ -52,7 +51,7 @@ export const POSE = {
       const t = x.muro, y = clamp(t, .35, 1.86), cr = 1 - suave(.45, 1.15, t); c.k = 13; c.mano('L', .24, y + .06, .3 - cr * .22); c.mano('R', -.24, y + .06, .3 - cr * .3); c.codo('L', .8, .1 + cr * .5, -.6); c.codo('R', -.8, .1 + cr * .5, -.6); c.mas('tx', .15 + cr * .5); c.mas('cy', -.34 * cr); const w = S(p.T * 7) * .1 * (1 - cr);
       c.pie('L', .14, clamp(.3 + w + cr * (t + .02), .1, .78), .2 + cr * .22, .3 - cr * .2); c.pie('R', -.14, clamp(.16 - w + cr * (t * .75 + .1), .1, .74), .2 - cr * .4, .5); c.pon('rod', .3 + cr * .3); return;
     }
-    const s = (x.sube ?? p.T * .5) / .52, a = s - Math.floor(s), b = (a + .5) % 1, z = (x.cano ?? .36) - .05; c.k = 17; c.mano('L', .045, 1.74 - .52 * a, z); c.mano('R', -.045, 1.74 - .52 * b, z); c.codo('L', .75, -.7, -.15); c.codo('R', -.75, -.7, -.15); c.pon('gL', .9); c.pon('gR', .9);
+    const s = (x.sube ?? p.T * .5) / .52, a = s - Math.floor(s), b = (a + .5) % 1, z = (x.cano ?? .36) - .05; const m = x.pared ? .24 : .045; c.k = 17; c.mano('L', m, 1.74 - .52 * a, z); c.mano('R', -m, 1.74 - .52 * b, z); c.codo('L', .75, -.7, -.15); c.codo('R', -.75, -.7, -.15); c.pon('gL', .9); c.pon('gR', .9);
     c.pie('L', .085, .66 - .5 * b, z - .13, .15); c.pie('R', -.085, .66 - .5 * a, z - .13, .15); c.pon('rod', .75); c.mas('px', .1); c.mas('cz', -.05); c.mas('hx', -.35); c.mas('pz', (a - .5) * .12);
   },
   baja(c, p, h, x) { POSE.trepa(c, p, h, x); c.m[6] = .35; },
@@ -67,7 +66,7 @@ export const POSE = {
   rodillas(c, p) { arrodilla(c); c.k = 8; c.mano('L', .1, 1.21, -.13); c.mano('R', -.08, 1.23, -.14); c.codo('L', .95, .1, .15); c.codo('R', -.95, .1, .15); c.mas('hx', .28); c.mas('tx', .08); },
   esposado(c, p, h, x) { const k = h.ar?.k ?? 1; c.k = 9; if (p.dero) arrodilla(c, 1 - suave(.62, .95, k)); const b = suave(.05, .4, k), y = p.dero ? -.41 * (1 - suave(.62, .95, k)) : 0; if (b < 1) { c.mano('L', .3 - .25 * b, 1.68 + y - .74 * b, .1 - .29 * b); c.mano('R', -.3 + .25 * b, 1.68 + y - .76 * b, .1 - .3 * b); c.codo('L', .95, 0, -.4 * b); c.codo('R', -.95, 0, -.4 * b); } else { esposas(c); c.mas('Ly', y); c.mas('Ry', y); } c.mas('tx', .14 * b); c.mas('hx', .3); },
   escoltado(c, p) { esposas(c); c.mas('tx', .2); c.mas('hx', .3); c.mas('cy', -.03); },
-  atado(c, p) { sienta(c); esposas(c); c.mas('Ly', -.72); c.mas('Ry', -.72); c.mas('tx', .22); c.mas('hx', .3); c.mas('hy', .3 * S(p.T * .7)); },
+  atado(c, p) { arrodilla(c); esposas(c); c.mas('Ly', -.41); c.mas('Ry', -.41); c.mas('tx', .18); c.mas('hx', .34); c.mas('hy', .3 * S(p.T * .7)); },
   auto(c, p, h, x) { const k = x.sube ?? 1, d = suave(.05, .4, k), s = suave(.3, .8, k); c.k = 12; c.pon('lib', s > .2 ? 1 : 0); c.mas('cy', -.16 * d - .3 * s); c.mas('tx', .5 * d * (1 - s) + .1 + .16 * s); c.mas('hx', .3 * d); c.mas('px', -.12 * s); if (s > .02) { c.pie('L', .12, .3, .36, 0, s); c.pie('R', -.12, .3, .36, 0, suave(.55, .95, k)); } if (h.ar) esposas(c); else { c.mano('L', .3, 1.05, .3, d * (1 - s)); c.mano('R', -.2, .95 - .2 * s, .36, .8 * d); } if (h.ar) { c.mas('Ly', -.35 * s); c.mas('Ry', -.35 * s); } },
   hackea(c, p) { const t = p.T; c.k = 14; c.mano('L', .13, 1.02, .3); c.mano('R', -.05 + .03 * S(t * 17), 1.09 + .012 * S(t * 23), .31 + .02 * S(t * 11)); c.codo('L', .7, -.8, -.2); c.codo('R', -.7, -.8, -.2); c.mas('hx', .42); c.mas('tx', .1); c.pon('gR', .45); },
   corta(c, p) { c.mas('tx', .06); c.mas('hx', .1); },
@@ -85,6 +84,7 @@ export const POSE = {
     const a = suave(.55, 1, L), s = suave(.25, .62, L), q = suave(0, .3, L), d = frente ? 1 : -1; c.k = 22; c.pon('lib', q > .3 ? 1 : 0); c.mas('cy', -.38 * q - .39 * s); c.mas('px', d * (1.32 * a) + (1 - a) * .3 * (q - s)); c.mas('tx', (.5 * q - .3 * s) * (1 - a) - .05 * a); const z = frente ? -.62 * a - .2 * s * (1 - a) : .3 * s + .34 * a;
     c.pie('L', .13, .1 + .02 * a, z, frente ? 1.2 * a : -.2 * a, q); c.pie('R', -.14, .1 + .02 * a, z - .14 * a, frente ? 1.2 * a : -.15 * a, q); c.pon('rod', .2 * s); const e = s * (1 - a);
     if (frente) { c.mano('L', .3, .12, .35 + .25 * a, s); c.mano('R', -.3, .12, .35 + .25 * a, s); c.codo('L', .8, .6, -.2); c.codo('R', -.8, .6, -.2); c.mas('hx', -.35 * a); } else { c.mano('L', .42 + .1 * a, .1, -.18 - .1 * a, s); c.mano('R', -.4 - .12 * a, .1, -.22 - .2 * a, s); c.codo('L', .7, .5, -.4); c.codo('R', -.7, .5, -.4); c.mas('hx', .25 * a); }
+    if (p.dy) { const t = p.T * 17; c.mano('L', .55, .55 + .2 * S(t), .25 * S(t * .7)); c.mano('R', -.55, .6 + .2 * S(t + 2), .25 * S(t * .8 + 1)); c.mas('Ay', .25); c.mas('By', .12); }
     if (a > .6) c.mas('hy', .25 * S(p.T * 2));
   },
 };

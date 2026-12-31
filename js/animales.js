@@ -14,7 +14,7 @@ const PASO = [
 const POSTURA = {
   quieto: { cola: [0, .22, 3] }, camina: { cola: [.1, .2, 4] }, trote: { cola: [.2, .16, 5], cue: .05 }, corre: { cue: .34, cab: -.2, cola: [.55, .08, 7], jad: .5 },
   olfatea: { cue: 1.6, cab: .1, pec: .1, cola: [.15, .3, 5], olf: 1 }, alerta: { cue: -.2, cab: .1, cola: [.75, .06, 9], cad: -.01, ore: 1 }, ladra: { cue: -.08, cab: -.12, cola: [.65, .1, 8], lad: 1, ore: 1 }, ataca: { cue: .16, cab: -.1, pec: .05, cola: [.6, .08, 9], lad: 1, ore: 1, emb: 1 },
-  sentado: { cad: .325, sen: 1, cue: .25, cab: -.1, cola: [-.2, .3, 3], jad: 1 }, duerme: { cad: .33, pec: .33, ech: 1, cue: .75, cab: .15, cola: [-.4, 0, 1], sue: 1 }, come: { cue: 1.7, cab: .1, pec: .1, cola: [.2, .5, 8], com: 1 },
+  sentado: { cad: .325, sen: 1, cue: .25, cab: -.1, cola: [-.2, .3, 3], jad: 1 }, duerme: { cad: .33, pec: .33, ech: 1, cue: .75, cab: .15, cola: [-.15, 0, 1], sue: 1 }, come: { cue: 1.7, cab: .1, pec: .1, cola: [.2, .5, 8], com: 1 },
 };
 const CERO = { cad: 0, pec: 0, cue: 0, cab: 0, sen: 0, ech: 0, olf: 0, lad: 0, jad: 0, com: 0, ore: 0, emb: 0, sue: 0, co: 0, ca: .2, cf: 3 }, NOM = Object.keys(CERO);
 const VACIO = {};
@@ -73,7 +73,7 @@ export class Beast {
     const gir = this.mira(dt, h, 1.3), lad = p.lad * Math.pow(Math.max(0, Math.sin(t * 7.5)), 3) + this.jaw, olf = p.olf * Math.sin(t * 11) * .03 + p.com * Math.sin(t * 9) * .1, cue = p.cue - lomo * .75 + olf - lad * .14 + mov * .035 * Math.sin(f * 2) + resp * 2; 
     for (const n of ['Neck1', 'Neck2']) { this.gira(n, cue * (n === 'Neck1' ? .62 : .38), X); this.gira(n, gir * .3, U); } this.gira('Head', p.cab - p.cue * .35 + lad * .2 + p.olf * .2, X); this.gira('Head', gir * .4, U); this.gira('Head', -gir * .12 + (an === 'quieto' && h.lk ? .16 * suave(.4, .9, Math.sin(t * .6)) : 0), Z); cuelga(b.Head);
     this.gira('Xtra_Mouth', clamp(lad * .55 + p.jad * (.16 + .05 * Math.sin(t * 14)) + p.com * .2 * (1 + Math.sin(t * 13)), 0, .6), X); this.gira('Ear_L', -p.ore * .15 + gal * .5, X); this.gira('Ear_R', -p.ore * .15 + gal * .5, X);
-    const col = Math.sin(t * p.cf) * p.ca * (h.contento ? 1.8 : 1); this.gira('Tail', p.co * .8 + Math.min(1, sen * 1.7) * .85 + ech * .2, X); this.gira('Tail', col * .5, U); for (const n of ['Tail1', 'Tail2', 'Tail3']) { this.gira(n, p.co * .28 + Math.min(1, sen * 1.7) * .3 + ech * .25, X); this.gira(n, Math.sin(t * p.cf - (+n[4] || 1) * .7) * p.ca * .5, U); }
+    const col = Math.sin(t * p.cf) * p.ca * (h.contento ? 1.8 : 1); this.gira('Tail', p.co * .8 + Math.min(1, sen * 1.7) * 1.5 + ech * .2, X); this.gira('Tail', col * .5, U); for (const n of ['Tail1', 'Tail2', 'Tail3']) { this.gira(n, p.co * .28 + Math.min(1, sen * 1.7) * .16 + ech * .25, X); this.gira(n, Math.sin(t * p.cf - (+n[4] || 1) * .7) * p.ca * .5, U); }
   }
   ganso(dt, an, h) {
     const t = this.T, X = this.x, Z = this.z, U = Beast.U, b = this.b, v = this.vv, mov = clamp(v / .15, 0, 1), run = suave(1.2, 2.2, v), D = .62 - run * .2, L = .3 + v * .16; this.f = (this.f + v * dt / L) % 1; const f = this.f * 6.2832, ata = an === 'ataca' || an === 'aletea' || an === 'corre' ? 1 : 0, ale = an === 'alerta' ? 1 : 0, dor = an === 'duerme' || an === 'sentado' ? 1 : 0, com = an === 'come' || an === 'olfatea' ? 1 : 0;
