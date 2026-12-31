@@ -4,8 +4,9 @@ import * as D from './daily.js';
 import { ORDEN, casa, lugar, libre } from './campania.js';
 import { $, G, esc, fmt, plural } from './comun.js';
 import { ico } from './iconos.js';
+import { pintarBotonAlbum } from './albumvista.js';
 export function pintarCampania(jugar) {
-  const S = G.save;
+  const S = G.save; pintarBotonAlbum();
   // De una casa bloqueada no sale ningún dato: ni el nombre, ni los pisos, ni el id.
   $('lvls').innerHTML = ORDEN.map((id, i) => libre(S, id) ? `<button data-i="${i}">${i + 1}. ${esc(casa(id).n)}<small>${'★'.repeat(S.stars[id] || 0) + '☆'.repeat(3 - (S.stars[id] || 0))}${casa(id).off ? ' · 2 pisos' : ''}</small></button>` : `<button disabled>${ico('candado')}${i + 1}. Bloqueada</button>`).join('');
   $('lvls').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) jugar(ORDEN[+b.dataset.i]); };
