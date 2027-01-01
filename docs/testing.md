@@ -16,6 +16,7 @@ node tools/planes.mjs 20  # victorias por estrategia
 | `fisica.test.mjs` | Aceleración, choques, caída, arrestos, sentidos del perro, interpolación |
 | `casas.test.mjs` | Muebles, apoyos, puertas libres, alcance de cada objeto, plano de Mariano |
 | `anim.test.mjs` | Patinaje de pies, esqueleto, esposado, patas del perro |
+| `gente.test.mjs` | Ningún personaje atraviesa a otro, turnos para trepar, rodeos, misma semilla igual resultado |
 | `ui.test.mjs` | Carteles de miedo, colocación sin encimarse, filtros |
 | `guardia.test.mjs` | Guardado, migración, guardia diaria, historial |
 | `sonido.test.mjs` | Capas de música, apagado solo y juego sin permiso de sonido |

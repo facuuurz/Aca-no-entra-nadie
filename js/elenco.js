@@ -72,7 +72,7 @@ export class Elenco {
       let vis = h.st !== 'fin' && ph !== 'auto' && !(ph === 'sube' && h.ar.k > .97);
       // al irse sigue caminando por la vereda en lugar de esfumarse
       if (h.st === 'fin' && p.vis && !ph && p.sale !== 2) { p.sale = 1; p.st = 0; } if (h.st !== 'fin') p.sale = 0;
-      if (p.sale === 1) { p.st += dt; const a = p.rr, vv = Math.max(1.2, p.vv || 1.2); p.g.position.x += Math.sin(a) * vv * dt; p.g.position.z += Math.cos(a) * vv * dt; if (p.st > 5) p.sale = 2; else { p.g.visible = true; this.lod(p); p.anima(dt, SALE, x); this.objetos(p, h, dt, ahora, lv); return; } }
+      if (p.sale === 1) { p.st += dt; const a = p.rr, gp = p.g.position, tapa = v.people.some((o, j) => o && j !== i && o.g.visible && (gp.x - o.g.position.x) ** 2 + (gp.z - o.g.position.z) ** 2 < .42 && (o.g.position.x - gp.x) * Math.sin(a) + (o.g.position.z - gp.z) * Math.cos(a) > 0), vv = tapa ? 0 : Math.max(1.2, p.vv || 1.2); p.g.position.x += Math.sin(a) * vv * dt; p.g.position.z += Math.cos(a) * vv * dt; if (p.st > 5) p.sale = 2; else { p.g.visible = true; this.lod(p); p.anima(dt, SALE, x); this.objetos(p, h, dt, ahora, lv); return; } }
       p.vis = vis; p.g.visible = vis && !(h.up && !lv); { const q = lv < 2 && h.inside && !S.cctv && vis; if (q !== p.xo) { p.xo = q; for (const o of p.xr || []) o.visible = q; } } if (!vis) return;
       let an = h.fall && h.an !== 'levanta' && h.an !== 'tropieza' ? 'cae' : h.an || 'camina'; if (an === 'escalera') an = h.v > 2 ? 'corre' : 'camina'; if (h.st === 'hackea') an = 'hackea'; if (h.aire) an = 'cae';
       let d = ang(h.r - (p.rr ?? h.r)); p.rr = (p.rr ?? h.r) + d * Math.min(1, dt * 16); p.g.rotation.y = p.rr;

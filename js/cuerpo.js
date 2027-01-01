@@ -43,17 +43,8 @@ export function choque(g, e, r, o = {}) {
   if (!o.sinMuebles) for (const h of g.cerca.get(g.cell(e.x, e.z)) || []) { if (h.off || (h.solo && h.solo !== o.q)) continue; const p = empuje(h, e.x, e.z, r); if (p) { const d = Math.hypot(p[0], p[1]), k = d > .11 ? .11 / d : 1; e.x += p[0] * k; e.z += p[1] * k; hit = true; } } // si quedó adentro sale de a poco, no expulsado
   return hit;
 }
-// Dos personas no ocupan el mismo lugar. El que está quieto haciendo algo no se corre.
-export function separar(L, dt) {
-  for (const o of L) o.e.px = o.e.pz = 0;
-  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-    const a = L[i], b = L[j]; if (a.fijo && b.fijo || a.uy !== b.uy || a.fant > 0 || b.fant > 0) continue; let dx = b.e.x - a.e.x, dz = b.e.z - a.e.z, d = Math.hypot(dx, dz); const m = a.r + b.r; if (d >= m) continue;
-    if (d < 1e-4) { dx = .01; dz = .01 * (i % 2 ? 1 : -1); d = Math.hypot(dx, dz); }
-    const k = Math.min(.09, (m - d) * .6) / d / dt, wa = a.fijo ? 0 : b.fijo ? 1 : .5, wb = 1 - wa; a.e.px = (a.e.px || 0) - dx * k * wa; a.e.pz = (a.e.pz || 0) - dz * k * wa; b.e.px = (b.e.px || 0) + dx * k * wb; b.e.pz = (b.e.pz || 0) + dz * k * wb;
-  }
-}
 // Sigue una lista de celdas sin zigzag: apunta al tramo más lejano que se ve libre.
 export function tramo(g, e, path, pi, tope, r = .2) {
-  let j = pi; const m = Math.min(tope, pi + 9); for (let k = m; k > pi; k--) { const [x, z] = g.pos(path[k]); if (g.recta(e.x, e.z, x, z, r)) { j = k; break; } } return j;
+  let j = pi; const m = Math.min(tope, pi + 9); for (let k = m; k > pi; k--) { const [x, z] = g.pos(path[k]); if (g.recta(e.x, e.z, x, z, r, e.t ? '' : 'th')) { j = k; break; } } return j;
 }
 export function falta(g, e, path, j, tope) { let [x, z] = g.pos(path[j]), d = Math.hypot(x - e.x, z - e.z); for (let k = j + 1; k <= tope && d < 3; k++) { const [a, b] = g.pos(path[k]); d += Math.hypot(a - x, b - z); x = a; z = b; } return d; }
