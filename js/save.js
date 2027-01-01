@@ -1,4 +1,7 @@
 import { DEV, LEVELS, PROTOCOLS } from './data.js';
+import { libre } from './campania.js';
+
+export const VERSION = 3;
 
 const int = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
 const known = t => typeof t === 'string' && Object.hasOwn(DEV, t);
@@ -8,14 +11,17 @@ export function decode(raw) {
   if (!raw || raw.length > 1000000) return null;
   try {
     const s = JSON.parse(raw);
-    if (!s || !validLevel(s.lv) || !validLevel(s.max) || s.max < s.lv ||
+    if (!s || !validLevel(s.lv) || !validLevel(s.max) || !libre(s, s.lv) ||
         !int(s.money, 1e10) || !Array.isArray(s.devices) || s.devices.length > 4096 ||
-        (s.version != null && s.version !== 2)) return null;
+        (s.version != null && s.version !== 2 && s.version !== VERSION)) return null;
     const level = LEVELS[s.lv - 1], ids = new Set();
-    const result = { version:2, lv:s.lv, max:s.max, money:s.money, devices:[],
+    const result = { version:VERSION, lv:s.lv, max:s.max, money:s.money, devices:[],
       learned:typeof s.learned === 'string' ? s.learned.slice(0,500) : '',
       protocol:typeof s.protocol === 'string' && Object.hasOwn(PROTOCOLS,s.protocol) ? s.protocol : 'manual',
-      max2:s.max2 ? 1 : 0, adv:{}, stars:{}, tech:{}, used:{}, nerf:{}, medals:{} };
+      max2:s.max2 ? 1 : 0, adv:{}, stars:{}, lic:{}, used:{}, nerf:{}, medals:{}, fav:[], recientes:[] };
+    // Hasta la versión 2 las mejoras eran del modelo. Pasan a ser una licencia: todo equipo de
+    // ese modelo, puesto o por comprar, nace en el nivel que ya se pagó.
+    const vieja = (s.version || 1) < VERSION;
     for (const {id} of LEVELS) {
       if (s.adv?.[id]) result.adv[id] = 1;
       if (s['p2'+id]) result['p2'+id] = 1;
@@ -23,12 +29,13 @@ export function decode(raw) {
       if (int(s.medals?.[id],7)) result.medals[id] = s.medals[id];
     }
     for (const t of Object.keys(DEV)) {
-      for (const [field,max] of [['tech',3],['nerf',2],['used',1e9]]) {
-        const n = s[field]?.[t];
+      for (const [field,max] of [['lic',3],['nerf',2],['used',1e9]]) {
+        const n = s[field === 'lic' && vieja ? 'tech' : field]?.[t];
         if (n > 0 && (field === 'used' ? Number.isFinite(n) && n <= max : int(n,max))) result[field][t] = n;
       }
       if (!s.version && int(s.bag?.[t],4096)) result.money += DEV[t].p * s.bag[t];
     }
+    for (const k of ['fav','recientes']) if (Array.isArray(s[k])) result[k] = [...new Set(s[k].filter(known))].slice(0, k === 'fav' ? 62 : 8);
     for (const d of s.devices) {
       if (!d || !known(d.t) || !int(d.uid,1e9) || ids.has(d.uid)) return null;
       ids.add(d.uid);
@@ -43,6 +50,17 @@ export function decode(raw) {
         if (k === 'op' && mount !== 'opening' || k === 'loot' && mount !== 'loot') continue;
         if (typeof d[k] === 'boolean' || Number.isFinite(d[k])) clean[k] = d[k];
       }
+      const lv = vieja ? result.lic[d.t] || 1 : d.lv ?? 1;
+      if (!int(lv,3) || lv < 1) return null;
+      if (lv > 1) clean.lv = lv;
+      // Lo invertido nunca puede superar el precio real de las mejoras aplicadas.
+      const tope = DEV[d.t].up.slice(0, lv - 1).reduce((a, u) => a + u[1], 0);
+      if (!vieja && int(d.paid,1e6) && d.paid) clean.paid = Math.min(d.paid, tope);
+      if (Array.isArray(d.hist)) {
+        const h = d.hist.filter(e => Array.isArray(e) && e.length === 3 && e.every(v => int(v,1e6))).slice(-6);
+        if (h.length) clean.hist = h;
+      }
+      if (d.st && ['n','c','a'].every(k => Number.isFinite(d.st[k]) && d.st[k] >= 0 && d.st[k] < 1e9)) clean.st = { n:d.st.n, c:d.st.c, a:d.st.a };
       result.devices.push(clean);
     }
     return result;

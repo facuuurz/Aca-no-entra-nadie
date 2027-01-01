@@ -1,5 +1,6 @@
 // Construye la casa, el lote y el barrio a partir del plano del nivel
-import { T, pbr, std, Quads, prop, mesh, shade, glb, textTex, mulberry, bake } from './kit.js';
+import { T, pbr, std, Quads, prop, mesh, glb, textTex, mulberry, bake } from './kit.js';
+import { OBJ, objeto } from './objetos3d.js';
 import { RoundedBoxGeometry } from './rbox.js';
 import { FH } from './sim.js';
 const H = 2.75;
@@ -35,13 +36,13 @@ export async function buildWorld(L, g, Q) {
   // dos pisos: el de arriba se arma en coordenadas de la grilla dentro de U, que lo trae a su lugar
   const D = g.off, U = new T.Group(), uq = new Quads(), LR = L.rooms.filter(r => !r.up), LO = L.ops.filter(o => !o.up && o.t !== 'pipe' && o.t !== 'stair'), ST = L.ops.filter(o => o.t === 'stair'); U.position.set(-D, FH, 0); if (D) G.add(U);
   const X0 = Math.min(...LR.map(r => r.x)), X1 = Math.max(...LR.map(r => r.x + r.w)), Z0 = Math.min(...LR.map(r => r.z)), Z1 = Math.max(...LR.map(r => r.z + r.d)); const UR = D ? L.up.rooms : LR, A0 = Math.min(...UR.map(r => r.x)), A1 = Math.max(...UR.map(r => r.x + r.w)), B0 = Math.min(...UR.map(r => r.z)), B1 = Math.max(...UR.map(r => r.z + r.d));
-  const mats = { ext: pbr(st.wall, { color: st.tint }), int: pbr('stucco', { color: '#f0e6d4' }), base: std('#f4f0e8', .5), cut: std('#1a1c20', .9), rev: pbr('plaster', { color: '#ddd3c2' }), trim: std(st.trim, .5), clad: pbr('clad', { color: '#c79f78' }), path: pbr('path'), walk: pbr('sidewalk'), grass: pbr('grass', { color: '#9fb07a' }), grass2: pbr('grass', { color: '#7f9560' }), road: pbr('asphalt', { color: '#8a8c90' }), curb: pbr('conc', { color: '#b8b8b4' }), roof: st.roof === 'teja' ? pbr('roof') : st.roof === 'grey' ? pbr('roofg') : pbr('conc', { color: '#8d9094' }), ceil: std('#e9e4da', .95), fas: std(st.trim, .6), line: std('#c9c9c0', .8), brick: pbr('brick'), conc: pbr('conc', { color: '#c9c9c6' }), stone: pbr('stone'), white: pbr('stucco', { color: '#e6dfd0' }), step: pbr('wood', { color: '#b98a60', roughness: .6 }), terr: pbr('tiles', { color: '#c9b8a2' }), iron: std('#1a1c20', .45, .7) };
+  const mats = { ext: pbr(st.wall, { color: st.tint }), int: pbr('stucco', { color: '#f0e6d4' }), bano: azulejo(), base: std('#f4f0e8', .5), cut: std('#1a1c20', .9), rev: pbr('plaster', { color: '#ddd3c2' }), trim: std(st.trim, .5), clad: pbr('clad', { color: '#c79f78' }), path: pbr('path'), walk: pbr('sidewalk'), grass: pbr('grass', { color: '#9fb07a' }), grass2: pbr('grass', { color: '#7f9560' }), road: pbr('asphalt', { color: '#8a8c90' }), curb: pbr('conc', { color: '#b8b8b4' }), roof: st.roof === 'teja' ? pbr('roof') : st.roof === 'grey' ? pbr('roofg') : pbr('conc', { color: '#8d9094' }), ceil: std('#e9e4da', .95), fas: std(st.trim, .6), line: std('#c9c9c0', .8), brick: pbr('brick'), conc: pbr('conc', { color: '#c9c9c6' }), stone: pbr('stone'), white: pbr('stucco', { color: '#e6dfd0' }), step: pbr('wood', { color: '#b98a60', roughness: .6 }), terr: pbr('tiles', { color: '#c9b8a2' }), iron: std('#1a1c20', .45, .7) };
   for (const r of L.rooms) mats['f_' + r.f] ||= pbr(r.f, r.f === 'marble' ? { roughness: .42, color: '#efe9dd' } : r.f === 'wood' || r.f === 'herring' ? { roughness: .7 } : {});
   const q0 = new Quads(), q = q0, rq = new Quads();
   // ---- paredes
   const wallRun = (o, a0, a1, c, ra, rb, extA, extB) => {
     const q = (o === 'h' ? a0 : c) > g.lim ? uq : q0; const ext = ra < 0 || rb < 0, t = (ext ? .22 : .12) / 2; if (ext) { if (extA) a0 -= t; if (extB) a1 += t; }
-    const m = i => i < 0 ? (st.clad && L.rooms[ra < 0 ? rb : ra].n === 'Hall' ? 'clad' : 'ext') : 'int'; const lo = m(ra), hi = m(rb);
+    const m = i => i < 0 ? (st.clad && L.rooms[ra < 0 ? rb : ra].n === 'Hall' ? 'clad' : 'ext') : /^Baño/.test(L.rooms[i].n) ? 'bano' : 'int'; const lo = m(ra), hi = m(rb);
     const box = (u0, y0, u1, y1, ends = true) => { if (u1 - u0 < .005) return; if (o === 'h') q.box(u0, y0, c - t, u1, y1, c + t, { pz: hi, nz: lo, px: ends && 'rev', nx: ends && 'rev', py: y1 >= H ? 'cut' : 'rev', ny: y0 > 0 && 'rev' }); else q.box(c - t, y0, u0, c + t, y1, u1, { px: hi, nx: lo, pz: ends && 'rev', nz: ends && 'rev', py: y1 >= H ? 'cut' : 'rev', ny: y0 > 0 && 'rev' }); if (y0 === 0) for (const [r, s] of [[ra, -1], [rb, 1]]) if (r >= 0) { const p = c + s * t, z0 = Math.min(p, p + s * .014), z1 = Math.max(p, p + s * .014); if (o === 'h') q.box(u0, .02, z0, u1, .11, z1, { [s > 0 ? 'pz' : 'nz']: 'base', py: 'base' }); else q.box(z0, .02, u0, z1, .11, u1, { [s > 0 ? 'px' : 'nx']: 'base', py: 'base' }); } };
     const os = g.ops.filter(p => !['sky', 'pipe', 'stair'].includes(p.t) && p.o === o && Math.abs((o === 'h' ? p.z : p.x) - c) < .05 && (o === 'h' ? p.x : p.z) > a0 && (o === 'h' ? p.x : p.z) < a1).sort((p, r) => (o === 'h' ? p.x - r.x : p.z - r.z));
     let u = a0; for (const p of os) { const m = o === 'h' ? p.x : p.z, [y0, y1] = OPY[p.t]; box(u, 0, m - p.w / 2, H); if (y0 > .05) box(m - p.w / 2, 0, m + p.w / 2, y0, false); box(m - p.w / 2, y1, m + p.w / 2, H, false); u = m + p.w / 2; } box(u, 0, a1, H);
@@ -65,7 +66,7 @@ export async function buildWorld(L, g, Q) {
   }
   // ---- aberturas
   const ops = g.ops.map(o => {
-    const V = { o, grp: new T.Group() }; V.grp.position.set(o.x, 0, o.z); V.grp.rotation.y = o.o === 'v' ? Math.PI / 2 : 0; (o.up ? U : G).add(V.grp); if (o.t === 'arch' || o.t === 'stair') return V;
+    const V = { o, grp: new T.Group() }; V.grp.position.set(o.x, 0, o.z); V.grp.rotation.y = o.o === 'v' ? Math.PI / 2 : 0; (o.up ? U : G).add(V.grp); if (o.t === 'arch' && o.hoja) puertaInterior(V.grp, o, mats); if (o.t === 'arch' || o.t === 'stair') return V;
     if (o.t === 'pipe') { const m = std(st.roof === 'flat' ? '#4b5057' : '#d8d3c6', .45, .2), x = o.nx * .19, z = o.nz * .19; V.grp.rotation.y = 0; V.grp.add(mesh(new T.CylinderGeometry(.055, .055, FH - .05, 14), m, x, FH / 2 + .02, z), mesh(new T.CylinderGeometry(.13, .06, .22, 14), m, x, FH - .02, z)); const el = mesh(new T.CylinderGeometry(.055, .055, .3, 12), m, x + o.nx * .1, .07, z + o.nz * .1); el.rotation.set(o.nz * 1.25, 0, -o.nx * 1.25); V.grp.add(el); for (const y of [.55, 1.45, 2.35]) V.grp.add(mesh(new T.CylinderGeometry(.072, .072, .05, 14), mats.iron, x, y, z)); V.top = 1.5; return V; }
     if (o.t === 'sky') { const f = mesh(new T.BoxGeometry(o.w + .16, .14, 1.16), mats.trim, 0, 0, 0), gl = mesh(new T.BoxGeometry(o.w, .1, 1), std('#9fc4d8', .05, .2, { transparent: true, opacity: .45 }), 0, .06, 0, false); V.sky = new T.Group(); V.sky.add(f, gl); V.glass = gl; if (o.drop) { V.sky.position.set(o.x + D, .1, o.z); U.add(V.sky); } else { V.sky.position.set(o.rx, H + (st.roof === 'flat' ? .32 : .5), o.z); roof.add(V.sky); } V.skyY = o.drop ? FH + .1 : (D ? FH : 0) + H + (st.roof === 'flat' ? .32 : .5); const ring = mesh(new T.RingGeometry(.42, .5, 4), new T.MeshBasicMaterial({ color: '#6fb6ff', transparent: true, opacity: .7 }), 0, 0, 0, false); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 4; ring.position.y = .06; V.grp.add(ring); V.ring = ring; return V; }
     const [y0, y1] = OPY[o.t], w = o.w, h = y1 - y0, out = (o.o === 'h' ? o.nz : o.nx) || 1; V.out = out; const fr = new Quads(), t = .055; const F = (a, b, c, d, z = .05) => fr.box(a, b, -z, c, d, z, 'trim');
@@ -116,22 +117,44 @@ export async function buildWorld(L, g, Q) {
   G.add(mesh(new T.BoxGeometry(.5, .5, .02), new T.MeshStandardMaterial({ map: textTex([[String(1000 + L.id * 137), 150]], { w: 256, h: 256, bg: '#14407a', fg: '#fff' }), roughness: .4 }), Math.max(X0 + .5, fd.x - 1.1), 1.75, Z1 + .125, false)); G.children.at(-1).scale.setScalar(.6);
   { const z = .3, t = .135, P = { px: 'zoc', nx: 'zoc', pz: 'zoc', nz: 'zoc', py: 'zoc' }; mats.zoc = pbr('stone', { color: '#8d8478' }); const cutz = LO.filter(o => o.o === 'h' && Math.abs(o.z - Z1) < .1 && (o.t === 'door' || o.t === 'sliding')).map(o => [o.x - o.w / 2, o.x + o.w / 2]).sort((a, b) => a[0] - b[0]); let u = X0 - t; for (const [a, b] of [...cutz, [X1 + t, 0]]) { q.box(u, 0, Z1, a, z, Z1 + t, P); u = b; } const cb = LO.filter(o => o.o === 'h' && Math.abs(o.z - Z0) < .1 && (o.t === 'door' || o.t === 'sliding')).map(o => [o.x - o.w / 2, o.x + o.w / 2]).sort((a, b) => a[0] - b[0]); u = X0 - t; for (const [a, b] of [...cb, [X1 + t, 0]]) { q.box(u, 0, Z0 - t, a, z, Z0, P); u = b; } q.box(X0 - t, 0, Z0, X0, z, Z1, P); q.box(X1, 0, Z0, X1 + t, z, Z1, P); }
   const porch = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffd49a', emissiveIntensity: 0 }); { const p = await prop('industrial_wall_lamp', fd.x + .95, 1.95, Z1 + .11, 0, .62); G.add(p); G.add(mesh(new T.SphereGeometry(.05, 10, 8), porch, fd.x + .95, 1.95, Z1 + .17, false)); }
-  frente(G, L.id, fd.x, Z1, X0, X1, wind, porch);
+  frente(G, L.id, fd.x, Z1, X0, X1, wind);
   q.b('int'); const house = q.mesh(mats); G.add(house); if (D) U.add(uq.mesh(mats));
   // ---- muebles
-  const furn = [], add = async f => { const o = f.m === 'television_flat' ? flatTV() : KIT[f.m] ? kitchen(f.m, L.style) : await prop(f.m, 0, 0, 0, 0, 1); const w = new T.Group(); w.add(o); w.position.set(g.rx(f.x), (f.y || 0) + (f.up ? FH : 0) + (f.x > X0 && f.x < X1 && f.z > Z0 && f.z < Z1 || f.up ? .02 : .03), f.z); w.rotation.y = f.r || 0; o.scale.multiplyScalar(f.s || 1); G.add(w); w.userData.pa = !!f.up; return w; };
-  const lootV = await Promise.all(L.loot.map(add)); const fv = await Promise.all(L.furn.map(add)); for (const o of LO.filter(o => o.o === 'v' && o.ext !== false && o.t === 'window').slice(0, 1)) { const s = o.x < 0 ? -1 : 1; await prop('exterior_aircon_unit', o.x + s * .28, 1.1, o.z + 1.5, s * Math.PI / 2).then(p => { p.children[0].position.x = .49; G.add(p); }); }
+  const hechos = new Map(), add = async f => { const o = f.m === 'television_flat' ? flatTV() : OBJ[f.m] ? objeto(f.m, hechos) : KIT[f.m] ? kitchen(f.m, L.style) : await prop(f.m, 0, 0, 0, 0, 1); const w = new T.Group(); w.add(o); w.position.set(g.rx(f.x), (f.y || 0) + (f.up ? FH : 0) + (f.x > X0 && f.x < X1 && f.z > Z0 && f.z < Z1 || f.up ? .02 : .03), f.z); w.rotation.y = f.r || 0; o.scale.multiplyScalar(f.s || 1); G.add(w); w.userData.pa = !!f.up; return w; };
+  const lootV = await Promise.all(L.loot.map(add)); const fv = lotes(G, await Promise.all(L.furn.map(add))); for (const o of LO.filter(o => o.o === 'v' && o.ext !== false && o.t === 'window').slice(0, 1)) { const s = o.x < 0 ? -1 : 1; await prop('exterior_aircon_unit', o.x + s * .28, 1.1, o.z + 1.5, s * Math.PI / 2).then(p => { p.children[0].position.x = .49; G.add(p); }); }
   prop('metal_trash_can', lw / 2 - .8, 0, zF + .9, .5).then(p => G.add(p)); prop('utility_box_01', -lw / 2 - 5.5, 0, zF + .4, 0).then(p => G.add(p));
   // luces interiores con sombra propia
   const inner = []; for (const i of L.lit.slice(0, Q.inner)) { const r = L.rooms[i], l = new T.PointLight('#ffb870', 0, 13, 1.7); l.position.set(g.rx(r.x + r.w / 2), 2.25 + (r.up ? FH : 0), r.z + r.d / 2); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -.004; l.shadow.normalBias = .04; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; G.add(l); const bulb = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffcf96', emissiveIntensity: 4 }); const b = mesh(new T.SphereGeometry(.14, 16, 12), bulb, l.position.x, l.position.y + .25, l.position.z, false); G.add(b); if (!D) roof.add(mesh(new T.CylinderGeometry(.006, .006, .3, 5), mats.cut, l.position.x, 2.72, l.position.z, false)); inner.push({ l, bulb, b, r, up: !!r.up }); }
-  return { U: D ? U : null, upF: D ? fv.filter(o => o.userData.pa) : [], RB: { X0: A0, X1: A1, Z0: B0, Z1: B1, y: D ? FH : 0 }, G, roof, ops, porch, lootV, lamps, inner, meter, porton, gate, hasGate: !!gateH, gap, mats, wind, bounds: { X0, X1, Z0, Z1, lw, ld, zF, fd, gx, H }, fence: F, barsOf, FH: CH, plant, bush, dispose() { G.traverse(o => { if (!o.userData.keep) o.geometry?.dispose?.();
+  return { quietos: [...fv, ...lootV], U: D ? U : null, upF: D ? fv.filter(o => o.userData.pa) : [], RB: { X0: A0, X1: A1, Z0: B0, Z1: B1, y: D ? FH : 0 }, G, roof, ops, porch, lootV, lamps, inner, meter, porton, gate, hasGate: !!gateH, gap, mats, wind, bounds: { X0, X1, Z0, Z1, lw, ld, zF, fd, gx, H }, fence: F, barsOf, FH: CH, plant, bush, dispose() { G.traverse(o => { if (!o.userData.keep) o.geometry?.dispose?.();
     if (o.isLight || o.isInstancedMesh) o.dispose?.();
     if (o.material?.map?.isCanvasTexture) o.material.map.dispose();
     o.material?.dispose?.(); }); } };
 }
+// Azulejo blanco de 15 cm con una guarda celeste a la altura de la mano. Las UV vienen en metros.
+function azulejo() {
+  const n = 8, k = 64, t = textTex([], { w: n * k, h: n * k, bg: '#b9c3c6', draw(g) { const r = mulberry(5); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 236 + Math.floor(r() * 14); g.fillStyle = y === 1 ? (x % 2 ? '#8fc3d6' : '#6fb0c8') : `rgb(${v - 4},${v},${v + 1})`; g.fillRect(x * k + 2, y * k + 2, k - 4, k - 4); } } });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / (n * .15), 1 / (n * .15)); return new T.MeshStandardMaterial({ map: t, roughness: .22 });
+}
+// Puerta de paso, siempre abierta contra la pared: marco completo y hoja. `hoja` dice hacia qué lado abre.
+function puertaInterior(G, o, mats) {
+  const w = o.w, y = 2.3, q = new Quads(), m = pbr('door', { color: '#d8c9ae', roughness: .75 });
+  q.box(-w / 2, 0, -.075, -w / 2 + .05, y, .075, 'trim'); q.box(w / 2 - .05, 0, -.075, w / 2, y, .075, 'trim'); q.box(-w / 2, y - .05, -.075, w / 2, y, .075, 'trim'); G.add(q.mesh(mats));
+  const h = new T.Group(), a = w - .12, p = mesh(new T.BoxGeometry(a, y - .08, .04), m, a / 2, (y - .08) / 2 + .015, 0), uv = p.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * a, uv.getY(i) * y);
+  h.add(p); for (const s of [-1, 1]) h.add(mesh(new T.BoxGeometry(.11, .025, .03), std('#c9b06a', .3, .9), a - .1, 1.02, s * .04, false)); h.position.set(w / 2 - .05, 0, o.hoja * .08); h.rotation.y = o.hoja * -.18; G.add(h);
+}
+// Los muebles no se mueven: cada malla repetida se dibuja en un lote por piso, y las sueltas con igual material se unen.
+function lotes(G, L) {
+  G.updateMatrixWorld(true); const inv = G.matrixWorld.clone().invert(), out = [];
+  for (const pa of [false, true]) {
+    const by = new Map(), piso = new T.Group(); piso.userData.pa = pa;
+    for (const w of L) if (w.userData.pa === pa) { w.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible) return; const k = [o.geometry.uuid, o.material.uuid, o.castShadow].join(); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }); }
+    for (const l of by.values()) { if (l.length < 2) continue; const I = new T.InstancedMesh(l[0].geometry, l[0].material, l.length); l.forEach((o, i) => I.setMatrixAt(i, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld))); I.castShadow = l[0].castShadow; I.receiveShadow = l[0].receiveShadow; I.computeBoundingSphere(); l.forEach(o => o.removeFromParent()); piso.add(I); }
+    const solos = new T.Group(); for (const w of L) if (w.userData.pa === pa) { solos.add(w); } bake(solos); piso.add(solos); G.add(piso); out.push(piso);
+  } return out;
+}
 const KM = {};
 // muebles de cocina modelados a mano: 60 cm de ancho, frente hacia +z
-const KIT = { mesada: 1, cajonera: 1, pileta: 1, heladera: 1 };
+const KIT = { mesada: 1, mesada_libre: 1, cajonera: 1, pileta: 1, heladera: 1 };
 export function kitchen(k) {
   const g = new T.Group(), B = (w, h, d, m, x, y, z, r = .012) => { const o = mesh(new RoundedBoxGeometry(w, h, d, 2, r), m, x, y, z); g.add(o); return o; }, cz = -.02;
   const wd = KM.w ||= std('#e4e1d8', .42), wd2 = KM.w2 ||= std('#4f5d52', .45), st = KM.st ||= pbr('stone', { roughness: .5, color: '#8d8a86' }), top = KM.top ||= std('#34322f', .22, .05), met = KM.met ||= std('#b9bcbe', .28, .95), dk = KM.dk ||= std('#1b1b1a', .7), til = KM.til ||= pbr('tiles', { roughness: .4 });
@@ -150,7 +173,7 @@ export function flatTV() { const g = new T.Group(); g.add(mesh(new T.BoxGeometry
 
 // El frente se distingue desde arriba y desde el timbre. Una semilla aparte
 // conserva la disposición del barrio cuando cambia el cantero.
-function frente(G, id, x, z, left, right, wind, porch) {
+function frente(G, id, x, z, left, right, wind) {
   const random = mulberry(913 * id);
   const flower = ['#fd6779', '#ffe273', '#bd91ff', '#ff9965'][(id - 1) % 4];
   const garden = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshLambertMaterial(), 3 * Math.ceil((right - left) / .38));
@@ -174,25 +197,7 @@ function frente(G, id, x, z, left, right, wind, porch) {
   garden.receiveShadow = true;
   G.add(garden);
 
-  // Guirnalda colgante con luz vinculada a la alimentación de la casa.
-  const bulbs = new T.InstancedMesh(new T.SphereGeometry(.046, 6, 5), porch, Math.ceil(Math.abs(left - x) / .46) + Math.ceil(Math.abs(right - x) / .46) + 2);
-  const wires = [];
-  let n = 0;
-  for (const end of [left, right]) {
-    const curve = new T.QuadraticBezierCurve3(
-      new T.Vector3(x, 2.58, z + .31),
-      new T.Vector3((end + x) / 2, 2.05, z + .39),
-      new T.Vector3(end, 2.58, z + .31));
-    const pts = curve.getPoints(Math.ceil(Math.abs(end - x) / .46) || 1);
-    for (let i = 1; i < pts.length; i++) {
-      wires.push(pts[i-1], pts[i]);
-      bulbs.setMatrixAt(n++, new T.Matrix4().makeTranslation(pts[i].x, pts[i].y - .036, pts[i].z));
-    }
-  }
-  bulbs.count = n;
-  G.add(bulbs, new T.LineSegments(new T.BufferGeometry().setFromPoints(wires), new T.LineBasicMaterial({ color: '#253135' })));
-
-  if (id > 4) return;
+  if (id > 4 && id !== 9) return;
   // Banderín celeste y blanco. El borde junto al mástil permanece fijo.
   const pole = mesh(new T.CylinderGeometry(.024, .035, 3.95, 9), std('#a1b3b8'), left + .4, 1.98, z + 1.26);
   const map = textTex([], { w: 256, h: 160, bg: '#41a4ec', draw(ctx) {

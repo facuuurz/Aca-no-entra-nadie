@@ -1,0 +1,33 @@
+# Pruebas
+
+```sh
+node --test tests/*.test.mjs
+node tools/auditar.mjs
+CHROMIUM=/ruta/a/chrome python tests/browser.py --shots dist/capturas
+node tools/masiva.mjs 10
+```
+
+| Archivo | Qué cuida |
+|---|---|
+| `campaign.test.mjs` | Seis campañas completas comprando con plata real |
+| `sim.test.mjs` | Reglas, energía, reproducibilidad, 243 noches y casas finales |
+| `fisica.test.mjs` | Aceleración, choques, caída, arrestos, sentidos del perro, interpolación |
+| `casas.test.mjs` | Muebles, apoyos, puertas libres, alcance de cada objeto, plano de Mariano |
+| `anim.test.mjs` | Patinaje de pies, esqueleto, esposado, patas del perro |
+| `ui.test.mjs` | Carteles de miedo, colocación sin encimarse, filtros |
+| `guardia.test.mjs` | Guardado, migración, guardia diaria, historial |
+| `browser.py` | Juego real: comprar, treinta cámaras, mover, deshacer, noche, repetición, diaria |
+
+La CI corre todo menos la simulación masiva, que tarda unos ocho minutos.
+
+## Errores que encontraron estas pruebas
+
+- Un ladrón podía "agarrar" en su lugar original un objeto que otro había dejado caer en la vereda.
+- Entrar por la claraboya era un vuelo de siete metros por segundo.
+- Dos ladrones que esperaban el mismo caño se bloqueaban para siempre.
+- Mejorar una cámara no ampliaba lo que veía de noche.
+- Los ladrones atravesaban el tacho, el poste y los árboles de la vereda.
+
+## Sin probar
+
+Placa de video física, celulares reales, Firefox, Safari, lectores de pantalla, sonido en parlantes y partidas con personas.

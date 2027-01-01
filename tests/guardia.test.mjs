@@ -72,14 +72,59 @@ test('teclas reasignadas, conflictos y valores fuera de escala',()=>{
   assert.equal(settings({keys:{n:'c'}}).keys.n,'n');
 });
 import {daily,score} from '../js/daily.js';
+import {registro,anotar,rotacion,OBJETIVOS} from '../js/daily.js';
+import {LEVELS} from '../js/data.js';
 test('la guardia cambia a las 03 UTC, preserva presupuesto y no paga derrotas',()=>{
   const day=Date.UTC(2026,11,31,3);
   const a=daily(day), b=daily(day+1);
   assert.notEqual(daily(day-1).seed,a.seed);
   assert.equal(a.seed,b.seed);
+  assert.equal(a.prox,day+86400000);
   a.save.money=0;
   assert.equal(b.save.money,b.budget);
   assert.equal(score({result:{win:false}},1000),0);
   assert.equal(score({result:{win:true,stars:2,det:2,lost:.25}},100),1320);
-  assert.equal(new Set(Array.from({length:8},(_,i)=>daily(day+i*86400000).level.id)).size,8);
+});
+test('la rotación incluye todas las casas y nunca repite dos días seguidos',()=>{
+  for (const total of [LEVELS.length, 5, 12]) for (let d=20000; d<22000; d++) assert.notEqual(rotacion(d,total),rotacion(d+1,total));
+  const n=LEVELS.length, c=Math.ceil(20000/n)*n;
+  assert.equal(new Set(Array.from({length:n},(_,i)=>rotacion(c+i))).size,n);
+  assert.ok(LEVELS.some(l=>l.n==='Casa de Mariano'));
+});
+test('historial diario: mejor puntaje, intentos, racha y datos rotos',()=>{
+  const storage=db(), turno=f=>({...daily(Date.UTC(2026,11,20)),date:f,budget:100,objetivos:OBJETIVOS.slice(0,1)});
+  const noche=(win,stars)=>({dev:[],th:[],result:{win,stars,det:0,lost:0,stolen:0,entered:0,combo:0}});
+  anotar(storage,turno('2026-12-20'),noche(true,1),0);
+  const r=anotar(storage,turno('2026-12-21'),noche(true,3),0);
+  assert.equal(r.racha,2); assert.equal(r.record,true);
+  const peor=anotar(storage,turno('2026-12-21'),noche(false,0),0);
+  assert.equal(peor.record,false); assert.equal(peor.hist.at(-1).intentos,2); assert.equal(peor.mejor,r.mejor);
+  assert.equal(registro(storage,'2026-12-24').racha,0);
+  storage.setItem('acanoentranadie1d','{'); assert.deepEqual(registro(storage).hist,[]);
+});
+import {mejorar,mudanza,nuevo,vender,presupuesto,desgaste} from '../js/mejoras.js';
+import {DEV} from '../js/data.js';
+import {libre,ORDEN} from '../js/campania.js';
+const camara=uid=>({uid,t:'cam_wifi',x:1,z:3.1,r:0,wr:0});
+test('una partida de la versión 2 conserva lo que pagó y no regala plata',()=>{
+  const s=decode(JSON.stringify({version:2,lv:3,max:5,money:500,devices:[camara(1),camara(2)],tech:{cam_wifi:2,luz:3}}));
+  assert.deepEqual(s.devices.map(d=>d.lv),[2,2]);
+  assert.equal(nuevo(s,'luz',9).lv,3);
+  assert.equal(mudanza(s),2*DEV.cam_wifi.p);
+  assert.ok(libre(s,5) && libre(s,9) && !libre(s,6));
+  assert.deepEqual(decode(JSON.stringify(s)),s);
+  assert.equal(ORDEN[2],9);
+});
+test('treinta cámaras: mejoran dos, se cobra por dos y vender devuelve lo invertido',()=>{
+  const s=decode(JSON.stringify({version:3,lv:1,max:1,money:200,devices:Array.from({length:30},(_,i)=>camara(i+1))}));
+  assert.equal(presupuesto(s,[4,9]).total,180);
+  assert.ok(mejorar(s,[4,9]).ok);
+  assert.equal(s.money,20);
+  const v=decode(JSON.stringify(s));
+  assert.deepEqual(v.devices.filter(d=>d.lv===2).map(d=>d.uid),[4,9]);
+  assert.equal(mejorar(v,[1]).motivo,'plata');
+  assert.equal(v.money,20);
+  assert.equal(vender(v,4),DEV.cam_wifi.p+90);
+  v.nerf.cam_wifi=1;
+  assert.equal(desgaste(v,'cam_wifi',1),1); assert.equal(desgaste(v,'cam_wifi',2),0);
 });
