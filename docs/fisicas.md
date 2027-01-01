@@ -8,7 +8,8 @@ Los ladrones iban del centro de una celda de 50 cm al centro de la siguiente, a 
 
 | Pieza | Archivo | Qué hace |
 |---|---|---|
-| Cuerpo | `js/cuerpo.js` | Aceleración, frenado, velocidad angular con inercia, choque de círculo contra paredes y muebles, separación entre personas |
+| Cuerpo | `js/cuerpo.js` | Aceleración, frenado, velocidad angular con inercia, choque de círculo contra paredes y muebles |
+| Gente | `js/gente.js` | Cuerpos sólidos entre personajes, filas, turnos para trepar y rodeos |
 | Plano | `js/rejilla.js` | Paredes, aberturas, cerco con entrada y murete, huella real de cada mueble y rutas |
 | Huellas | `js/huellas.js`, `js/muebles.js` | Medidas sacadas de los modelos 3D con `tools/huellas.mjs` |
 | Foto | `js/foto.js` | Interpola entre dos pasos de la simulación al ritmo de la pantalla |
@@ -41,11 +42,28 @@ Las 842 cajas de pared se cargaron sin fusionar. Unirlas le mejoraría el tiempo
 
 - ningún salto mayor a 30 cm por paso en ladrones ni a 42 cm en policías,
 - ningún cuerpo dentro de un mueble o del otro lado de una pared,
-- menos del 1% de los pasos con dos ladrones encimados,
+- menos de 5 roces cada 10.000 situaciones de cercanía entre dos personajes cualesquiera (`tests/gente.test.mjs`),
 - caída del caño con el tiempo que da la gravedad,
 - aceleración y giro acotados.
 
 Cuando algo queda trabado más de dos segundos, el personaje pasa rozando el mueble y se cuenta en `stat.atascos`. Las paredes no se ignoran nunca.
+
+## Nadie atraviesa a nadie
+
+Cada ladrón, policía, detenido, perro, ganso, aspiradora y Rubén es un cuerpo sólido con ancho y altura. El que está tirado en el piso ocupa su largo.
+
+- Después de mover a todos, `separar` corrige los cuerpos que se pisan. Cede primero el más liviano. Si está contra una pared, cede el otro.
+- El que trepa, salta o usa la escalera sigue un recorrido fijo y los demás se corren. Un segundo antes de caer ya tiene reservado el lugar.
+- Cercos, ventanas y caños se cruzan de a uno. Si hay fila en el cerco, el ladrón busca otro tramo libre al costado. En la escalera pueden ir varios en el mismo sentido, sin pisar al de adelante.
+- Los caminos rodean a los arrodillados, a los tirados y a la garita.
+- Si dos no entran por el mismo hueco, pasa primero el que huye o lleva algo.
+- El policía que esposa o lleva a un detenido va pegado a él, pero no adentro.
+
+Antes, el que quedaba trabado dejaba de chocar con la gente durante 1,2 segundos. Eso ya no existe.
+
+Medido en 108 noches, con el mismo programa y mirando solo la distancia entre centros: 7,4 % de las situaciones de cercanía tenían cuerpos encimados y ahora 0,14 %. Ese resto incluye casos correctos, como un ganso debajo de alguien que ya está arriba del muro. Con la forma y la altura real de cada cuerpo queda por debajo del 0,01 %: roces de uno o dos pasos al caer de un salto.
+
+Hacer fila les cuesta tiempo a los ladrones. Para que las últimas tres casas no quedaran más fáciles, su coraje sube 8 % por nivel de dificultad en lugar de 5 %. En 972 noches, el resultado quedó a pocos puntos del anterior.
 
 ## Obstáculos bajos
 

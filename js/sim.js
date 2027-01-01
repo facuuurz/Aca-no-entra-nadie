@@ -3,7 +3,7 @@ import { DEV, THIEF, EVENT, PROTOCOLS } from './data.js';
 import { Grid, frente, CS, INF, FENCE, FH, BASE } from './rejilla.js';
 import { desgaste } from './mejoras.js';
 import { ficha } from './botin.js';
-import { separar } from './cuerpo.js';
+import { gente } from './gente.js';
 import { ladron } from './ladron.js';
 import { policia } from './policia.js';
 import { guardianes } from './guardianes.js';
@@ -131,7 +131,9 @@ export class Sim {
   // -------- ladrones
   spawn(id) {
     const T = THIEF[id], side = this.rnd() < .5 ? -1 : 1, z = this.L.lot[1] / 2 + 2 + this.rnd(); const [w] = this.L.lot;
-    const th = { id, T, n: T.n, i: this.th.length, sp: T.sp * (1 + .025 * (this.dif - 1)), br: T.br * (1 + .1 * (this.dif - 1) + .05 * Math.max(0, this.dif - 5)) * (this.dif === 1 ? .8 : 1), sk: T.sk * (1 + .1 * Math.max(0, this.dif - 2) + .08 * Math.max(0, this.dif - 5)) * (this.dif === 1 ? .8 : 1), cap: T.cap, perk: [...T.perk], x: side * (w / 2 + 5.4), z, y: 0, r: side > 0 ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, w: 0, v: 0, ac: 0, sv: 0, fza: T.fza || [0, 34, 28, 26][T.tier], st: 'anda', path: [], pi: 0, fear: 0, by: {}, hist: [], carry: [], ev: 0, seen: 0, known: false, stun: 0, dance: 0, calm: 0, prog: 0, sayT: 0, done: {}, tier: T.tier, burr: 7 + this.rnd() * 8, hkT: 3, noise: this.g.ops.map(() => T.tier === 1 ? .35 + this.rnd() * 1.5 : T.tier === 3 ? .92 + this.rnd() * .2 : .7 + this.rnd() * .75), inside: false, was: false, t0: this.t };
+    const th = { id, T, n: T.n, i: this.th.length, sp: T.sp * (1 + .025 * (this.dif - 1)), br: T.br * (1 + .1 * (this.dif - 1) + .08 * Math.max(0, this.dif - 5)) * (this.dif === 1 ? .8 : 1), sk: T.sk * (1 + .1 * Math.max(0, this.dif - 2) + .08 * Math.max(0, this.dif - 5)) * (this.dif === 1 ? .8 : 1), cap: T.cap, perk: [...T.perk], x: side * (w / 2 + 5.4), z, y: 0, r: side > 0 ? -Math.PI / 2 : Math.PI / 2, vx: 0, vz: 0, w: 0, v: 0, ac: 0, sv: 0, fza: T.fza || [0, 34, 28, 26][T.tier], st: 'anda', path: [], pi: 0, fear: 0, by: {}, hist: [], carry: [], ev: 0, seen: 0, known: false, stun: 0, dance: 0, calm: 0, prog: 0, sayT: 0, done: {}, tier: T.tier, burr: 7 + this.rnd() * 8, hkT: 3, noise: this.g.ops.map(() => T.tier === 1 ? .35 + this.rnd() * 1.5 : T.tier === 3 ? .92 + this.rnd() * .2 : .7 + this.rnd() * .75), inside: false, was: false, t0: this.t };
+    // Si justo ahí hay alguien, llega unos pasos más atrás
+    for (let k = 0; k < 4 && this.th.some(o => o.ar?.ph !== 'auto' && (o.st !== 'fin' || this.t - o.t1 < 2) && Math.hypot(o.x - th.x, o.z - th.z) < .75); k++) th.z = this.L.lot[1] / 2 + 1.7 + ((th.z - this.L.lot[1] / 2 - 1.7 + .65) % 2);
     th.memory = new Map();
     th.nextLook = this.t + .6;
     th.changes = 0;
@@ -155,7 +157,7 @@ export class Sim {
   costs(th) {
     const g = this.g, risk = this.riskMap(th), car = th.tier === 3 ? 1.4 : th.tier === 1 ? .25 : .9; const cl1 = this.climbT(-1, th) * 1.15, cl2 = this.climbT(-2, th) * 1.15, cl3 = this.climbT(-3, th) * 1.15, cl4 = this.climbT(-4, th) * 1.05, pesado = this.carga(th) === 2;
     const ce = e => e === -1 ? cl1 : e === -2 ? cl2 : e === -3 ? cl3 : e === -4 ? cl4 : e >= 10 ? (g.ops[e - 10].open ? g.ops[e - 10].t === 'window' ? pesado ? 3 : 1.4 : 0 : this.opTime(g.ops[e - 10], th) * th.noise[e - 10] * 1.1 + .5) : 0;
-    const cc = c => (g.block[c] ? 60 : 1) / th.sp + risk[c] * car; const tr = th.perk.includes('trepa'); return [ce, cc, (p, up) => { const o = p.o; if (pesado && (p.k === 'pipe' || !o.open)) return up ? 1e7 : 60; if (p.k === 'pipe') return up ? this.pipeT(o, th) * (tr ? .5 : .9) * (th.noise[o.i] || 1) : 2.6; if (!tr) return th.flee && !up && o.open ? 4 : INF; return up ? (o.open ? 2 : 5 + this.opTime(o, th) * .8 * th.noise[o.i]) : 3; }];
+    const es = this.estorbo(), ga = this.garitas(), cc = c => (g.block[c] ? 60 : 1) / th.sp + risk[c] * car + (es.size ? es.get(c) || 0 : 0) + (ga.size ? ga.get(c) || 0 : 0); const tr = th.perk.includes('trepa'); return [ce, cc, (p, up) => { const o = p.o; if (pesado && (p.k === 'pipe' || !o.open)) return up ? 1e7 : 60; if (p.k === 'pipe') return up ? this.pipeT(o, th) * (tr ? .5 : .9) * (th.noise[o.i] || 1) : 2.6; if (!tr) return th.flee && !up && o.open ? 4 : INF; return up ? (o.open ? 2 : 5 + this.opTime(o, th) * .8 * th.noise[o.i]) : 3; }];
   }
   // El plano se conoce. Las defensas se descubren al verlas, nunca por consultar
   // el estado remoto de un equipo. La memoria guarda su orientación observada.
@@ -309,16 +311,10 @@ export class Sim {
   }
   // Hora de la noche, sin contar las visitas de la policía
   reloj(t = this.t) { let r = t; for (const [a, b] of this.pausas) if (t > a) r -= Math.min(t, b) - a; return r; }
-  // Nadie se superpone: ladrones, policías y vigilador se corren entre sí. El que trabaja queda firme.
-  juntos(dt) {
-    const L = [], g = this.g, uy = e => (g.up(e.x) ? 1 : 0); for (const t of this.th) if (t.st !== 'fin' && !['sube', 'trepa', 'salta'].includes(t.st) && !t.aire && !['sube', 'auto', 'escolta', 'esposa'].includes(t.ar?.ph)) L.push({ e: t, r: .25, uy: uy(t), fijo: t.st !== 'anda' || t.fall > 0, fant: t.fant });
-    for (const c of this.police?.cops || []) if (c.f === 'libre' && !c.ar && !c.pt && !c.salt && !(c.T && Math.hypot(c.T.x - c.x, c.T.z - c.z) < 1.4)) L.push({ e: c, r: .25, uy: uy(c), fijo: false });
-    for (const m of this.mobs) if ((m.t === 'perro' || m.t === 'gansos') && !m.salt) L.push({ e: m, r: m.t === 'perro' ? .3 : .2, uy: 0, fijo: false }); separar(L, dt);
-  }
   finish() {
     if (this.over) return;
     this.over = true; const s = this.stat; const lost = s.stolen / this.total; const win = lost < (this.L.fail || .5); const stars = win ? 1 + (s.stolen === 0 ? 1 : 0) + (s.entered <= Math.floor(this.L.waves.length / 6) ? 1 : 0) : 0;
     let pay = s.pay + (win ? this.L.reward * (.7 + .15 * (stars - 1)) - s.stolen * .25 : 60 - s.pay * .7); if (this.count('solar')) pay += [0, 80, 200][this.lv('solar') - 1]; this.result = { ...s, win, stars, pay: Math.max(win ? 40 : 30, Math.round(pay)), lost }; this.say('end', '', { r: this.result });
   }
 }
-Object.assign(Sim.prototype, ladron, policia, guardianes);
+Object.assign(Sim.prototype, ladron, policia, guardianes, gente);

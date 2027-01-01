@@ -4,7 +4,7 @@ import { Sim, Grid } from '../js/sim.js';
 import { LEVELS } from '../js/data.js';
 import { ORDEN } from '../js/campania.js';
 import { foto, mezcla } from '../js/foto.js';
-import { cuerpo, andar, mover, separar, PASO, ang, RADIO, PARED } from '../js/cuerpo.js';
+import { cuerpo, andar, mover, PASO, ang, RADIO, PARED } from '../js/cuerpo.js';
 import { empuje } from '../js/muebles.js';
 
 const DT = .05, L1 = LEVELS[0];
