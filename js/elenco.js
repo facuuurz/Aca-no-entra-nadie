@@ -64,7 +64,8 @@ export class Elenco {
     return atras;
   }
   sync(s, dt, t, lv) {
-    const v = this.v, { W, S, L, g } = v, cam = S.active; this.pix = pixel(cam, S.r.domElement.height); fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const piso = (sx, z, up) => up ? .02 : g.roomAt(sx, z) >= 0 ? .022 : Math.abs(z) < L.lot[1] / 2 ? .015 : 0;
+    const v = this.v, { W, S, L, g } = v, cam = S.active; this.pix = pixel(cam, S.r.domElement.height); fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const piso = (sx, z, up) => up ? .02 : g.roomAt(sx, z) >= 0 ? .022 : Math.abs(z) < L.lot[1] / 2 ? .015 : .02 - .15 * suave(2.82, 3.05, z - L.lot[1] / 2); // el cordón: del otro lado la calle está 15 cm más abajo
+   
     { const G = v.W.gate; this.pt = damp(this.pt || 0, s.porton ? 1 : 0, 3, dt); G.rotation.y = this.pt * 1.75; } const P = s.police, zc = W.bounds.zF + 5.2; this.auto(P, dt, t, zc); const pc = v.pcar.position, tor = [], ahora = this.tmp ||= new Set(); ahora.clear();
     s.th.forEach((h, i) => {
       const p = v.people[i]; if (!p) return; const x = this.x[i] ||= {}, ph = h.ar?.ph; if (p.cur == null) { p.sale = 0; p.at = 0; p.rr = h.r; p.dy = 0; p.ly = null; }
@@ -135,7 +136,8 @@ export class Elenco {
     else if (P && !P.car && (P.st === 'aca' || P.eta < 2.6)) { vis = true; const k = P.st === 'aca' ? 1 : 1 - Math.pow(P.eta / 2.6, 2); c.position.set(38 * (1 - k), -.13, zc); this.pout = 0; } else if (c.visible) { this.pout = (this.pout || 0) + dt; c.position.x = -Math.pow(this.pout, 2) * 5; c.position.z = zc; vis = this.pout < 3; }
     const nuevo = vis && !c.visible; c.visible = vis; const vel = nuevo || !dt ? 0 : (c.position.x - x0) / dt, ac = dt ? (vel - (this.va || 0)) / dt : 0; this.va = vel; this.cab = damp(this.cab || 0, clamp(ac * .0035, -.035, .035), 6, Math.min(dt, .1)); c.rotation.set(0, 0, this.cab); for (const r of c.ruedas) r.rotation.y += vel * dt / .33;
     for (const p of c.puertas) { p.k = damp(p.k, p.m, p.m ? 7 : 9, dt); p.h.rotation.y = p.k * 1.15; p.hueco.visible = p.k > .03; p.m = 0; } if (this.sr?.length || v.people.some(p => p?.est?.ar?.ph === 'sube' || p?.est?.ar?.ph === 'escolta' && Math.hypot(p.g.position.x - c.position.x - .55, p.g.position.z - c.position.z + .95) < 1.6)) c.puertas[0].m = v.people.some(p => p?.est?.ar?.ph === 'sube' && p.est.ar.k > .86) ? 0 : 1;
-    const a = calm || t * 6 % 2 < 1; S.cop[0].intensity = vis && a ? 95 : 0; S.cop[1].intensity = vis && !a ? 130 : 0; c.red.emissiveIntensity = vis && a ? 26 : 0; c.blue.emissiveIntensity = vis && !a ? 30 : 0; S.cop.forEach((l, i) => l.position.set(c.position.x + .2, 1.75, c.position.z + (i ? .5 : -.5)));
+    // Dos destellos por segundo y poco brillo propio: de cerca no tapan la escena.
+    const a = calm || t * 4 % 2 < 1; S.cop[0].intensity = vis && a ? 55 : 0; S.cop[1].intensity = vis && !a ? 78 : 0; c.red.emissiveIntensity = vis && a ? 5 : .2; c.blue.emissiveIntensity = vis && !a ? 6 : .2; S.cop.forEach((l, i) => l.position.set(c.position.x + .2, 1.75, c.position.z + (i ? .5 : -.5)));
   }
   guardianes(s, dt, t) {
     s.mobs.forEach((m, i) => {

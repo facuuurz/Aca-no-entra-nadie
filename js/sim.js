@@ -148,12 +148,12 @@ export class Sim {
   pipeT(o, th) { let c = th.perk.includes('trepa') ? 2.4 : th.tier === 3 ? 5 : th.tier === 2 ? 6.5 : 8; for (const d of o.devs) if (d.t === 'puas') c += (DEV.puas.climb + [0, 5, 10][nv(d) - 1]) * this.E(th, 'puas', nv(d)) * (th.perk.includes('trepa') ? .6 : 1); return c; }
   climbT(e, th) {
     const L = this.L, lento = this.carga(th) === 2 ? 1.6 : 1, bajo = !['reja', 'muro'].includes(L.fence), P0 = this.count('porton'); if (e === -3 && this.g.abierto) return 0;
-    if (bajo && !P0) { if (e === -3) return 0; if (e === -4) return (th.perk.includes('trepa') ? .6 : th.tier === 1 ? 1.2 : .9) * lento; }
+    if (bajo && !P0) { if (e === -3) return 0; if (e === -4) return (th.perk.includes('trepa') ? .5 : th.flee ? .6 : th.tier === 1 ? 1 : .75) * lento; } // el murete se pasa de un salto
     let c = e < -1 && bajo ? 0 : FENCE[L.fence]; const P = P0; if (e < -1 && P) c = Math.max(c, 5) + [0, 3, 7][this.lv('porton') - 1] + (['reja', 'muro'].includes(L.fence) ? 3 : 0);
     if (c > 0) { for (const t of ['espinas', 'concertina', 'cerco']) { const d = this.dev.find(d => d.t === t); if (d && (t !== 'cerco' || d.ok)) c += DEV[t].climb * this.E(th, t); } } if (th.perk.includes('trepa')) c = Math.min(c * .25, 3); return c * lento;
   }
   costs(th) {
-    const g = this.g, risk = this.riskMap(th), car = th.tier === 3 ? 1.4 : th.tier === 1 ? .25 : .9; const cl1 = this.climbT(-1, th) * 1.15, cl2 = this.climbT(-2, th) * 1.15, cl3 = this.climbT(-3, th) * 1.15, cl4 = this.climbT(-4, th) * 1.4, pesado = this.carga(th) === 2;
+    const g = this.g, risk = this.riskMap(th), car = th.tier === 3 ? 1.4 : th.tier === 1 ? .25 : .9; const cl1 = this.climbT(-1, th) * 1.15, cl2 = this.climbT(-2, th) * 1.15, cl3 = this.climbT(-3, th) * 1.15, cl4 = this.climbT(-4, th) * 1.05, pesado = this.carga(th) === 2;
     const ce = e => e === -1 ? cl1 : e === -2 ? cl2 : e === -3 ? cl3 : e === -4 ? cl4 : e >= 10 ? (g.ops[e - 10].open ? g.ops[e - 10].t === 'window' ? pesado ? 3 : 1.4 : 0 : this.opTime(g.ops[e - 10], th) * th.noise[e - 10] * 1.1 + .5) : 0;
     const cc = c => (g.block[c] ? 60 : 1) / th.sp + risk[c] * car; const tr = th.perk.includes('trepa'); return [ce, cc, (p, up) => { const o = p.o; if (pesado && (p.k === 'pipe' || !o.open)) return up ? 1e7 : 60; if (p.k === 'pipe') return up ? this.pipeT(o, th) * (tr ? .5 : .9) * (th.noise[o.i] || 1) : 2.6; if (!tr) return th.flee && !up && o.open ? 4 : INF; return up ? (o.open ? 2 : 5 + this.opTime(o, th) * .8 * th.noise[o.i]) : 3; }];
   }
@@ -313,7 +313,7 @@ export class Sim {
   juntos(dt) {
     const L = [], g = this.g, uy = e => (g.up(e.x) ? 1 : 0); for (const t of this.th) if (t.st !== 'fin' && !['sube', 'trepa', 'salta'].includes(t.st) && !t.aire && !['sube', 'auto', 'escolta', 'esposa'].includes(t.ar?.ph)) L.push({ e: t, r: .25, uy: uy(t), fijo: t.st !== 'anda' || t.fall > 0, fant: t.fant });
     for (const c of this.police?.cops || []) if (c.f === 'libre' && !c.ar && !c.pt && !c.salt && !(c.T && Math.hypot(c.T.x - c.x, c.T.z - c.z) < 1.4)) L.push({ e: c, r: .25, uy: uy(c), fijo: false });
-    for (const m of this.mobs) if (m.t === 'perro' || m.t === 'gansos') L.push({ e: m, r: m.t === 'perro' ? .3 : .2, uy: 0, fijo: false }); separar(L, dt);
+    for (const m of this.mobs) if ((m.t === 'perro' || m.t === 'gansos') && !m.salt) L.push({ e: m, r: m.t === 'perro' ? .3 : .2, uy: 0, fijo: false }); separar(L, dt);
   }
   finish() {
     if (this.over) return;

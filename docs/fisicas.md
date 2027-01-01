@@ -46,3 +46,9 @@ Las 842 cajas de pared se cargaron sin fusionar. Unirlas le mejoraría el tiempo
 - aceleración y giro acotados.
 
 Cuando algo queda trabado más de dos segundos, el personaje pasa rozando el mueble y se cuenta en `stat.atascos`. Las paredes no se ignoran nunca.
+
+## Obstáculos bajos
+
+El murete del frente se pasa de un salto. Lo hacen los ladrones, los policías, el perro y Rubén, sin frenar y en medio segundo. El perro y Rubén siguen hasta la vereda al que ya venían corriendo. Un policía que lleva a un detenido rodea el murete y sale por la entrada. Con portón instalado, el frente es alto y no se salta. Al bajar a la calle, los pies acompañan el escalón del cordón.
+
+![Policía y perro saltando el murete](capturas/salto-murete.jpg)

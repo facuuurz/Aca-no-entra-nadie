@@ -55,3 +55,16 @@ test('el catálogo sabe qué no sirve en cada casa', () => {
 test('hay varias formas de ganar la mansión y el museo', () => {
   for (const id of [7, 8]) { const L = casa(id); let ganan = 0; for (const plan of ['sensores', 'trabas', 'guardianes', 'mixta']) { let g = 0; for (let s = 1; s <= 3; s++) g += defender(L, preparar(L, vacio({ money: 9000 }), plan), s * 13, 2).result.win; if (g >= 2) ganan++; } assert.ok(ganan >= 3, `${L.n}: ${ganan} estrategias`); }
 });
+test('ladrones, policías, perro y vigilador saltan el murete del frente, pero no un detenido', () => {
+  const quien = { th: 0, poli: 0, perro: 0, ruben: 0 }; let preso = 0;
+  for (const id of [1, 2, 9, 3]) for (let seed = 1; seed <= 8; seed++) {
+    const L = casa(id), g = new Grid(L), pon = (t, x, z, uid) => { const [a, b] = g.pos(g.libreCerca(x, z)); return { uid, t, x: a, z: b, r: 0, ups: true }; }, f = L.lot[1] / 2;
+    const S = vacio({ devices: [pon('perro', 3, f - 2, 1), pon('garita', -4, f - 2, 2), { uid: 3, t: 'sirena_ext', x: 0, z: 0, r: 0, wr: 0, ups: true }] });
+    const s = defender(L, S, seed, 2, s => {
+      for (const t of s.th) { if (t.st === 'salta' && t.alto < .6) quien.th++; if (t.ar?.ph === 'escolta' && t.st === 'salta') preso++; }
+      for (const c of s.police?.cops || []) if (c.salt?.bajo) { quien.poli++; assert.ok(c.y <= .51); assert.notEqual(c.ar?.ar?.ph, 'escolta'); }
+      for (const m of s.mobs) if (m.salt) { quien[m.t === 'perro' ? 'perro' : 'ruben']++; assert.ok((m.ty || 0) < .6); }
+    }); assert.ok(s.over);
+  }
+  assert.ok(quien.th && quien.poli && quien.perro && quien.ruben, JSON.stringify(quien)); assert.equal(preso, 0);
+});
