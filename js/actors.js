@@ -51,6 +51,11 @@ export class Person {
     ch.mas('tx', r.enc + .012 * Math.sin(T0 * (1.7 + s * 3)) + s * .1); ch.mas('hx', r.cab - r.enc * .6); ch.mas('cy', -r.flex + r.reb * Math.sin(f * 2) * mv); ch.mas('tz', r.vai * Math.sin(f) * mv); ch.mas('cx', r.vai * .28 * Math.sin(f) * mv); ch.mas('ty', r.hom * Math.sin(f + 1.2) * mv);
     if (r.ner && k === 'quieto') ch.mas('hy', r.ner * .5 * Math.sin(T0 * 1.1) * Math.sin(T0 * .37)); if (r.codo) { ch.mas('lx', r.codo * 2); ch.mas('rx', -r.codo * 2); }
     if (s > .02) { ch.mas('ty', Math.sin(T0 * 31) * s * .02); ch.mas('tz', Math.sin(T0 * 27 + 1) * s * .02); }
+    // Arranque: el peso se adelanta antes que los pies. Frenada: clava los talones, se sienta hacia atrás y abre los brazos.
+    const va = anda && this.vv > .25, corria = this.pico > 2.3; this.pico = Math.max(this.vv, (this.pico || 0) - dt * 3.2); if (va && !this.iba) this.arr = 1; if (anda && corria && this.aa < -3.2 && !(this.fre > 0)) this.fre = 1; this.iba = va;
+    this.arr = Math.max(0, (this.arr || 0) - dt * 2.6); this.fre = Math.max(0, (this.fre || 0) - dt * 2.2);
+    if (this.arr) { const q = Math.sin(this.arr * 3.1416); ch.mas('tx', .17 * q); ch.mas('cy', -.05 * q); ch.mas('hx', -.1 * q); }
+    if (this.fre) { const q = Math.sin(Math.min(1, this.fre * 1.15) * 3.1416); ch.mas('tx', -.2 * q); ch.mas('cy', -.1 * q); ch.mas('cz', -.06 * q); ch.mas('hx', .12 * q); if (!h.carga) { ch.mano('L', .46, 1.12, .2, .7 * q); ch.mano('R', -.46, 1.08, .16, .7 * q); } }
     if (mv > .2) { ch.mas('px', clamp(this.aa * .03, -.16, .2) + run * .06); ch.mas('pz', clamp(-this.vv * this.ww * .035, -.22, .22)); }
     if (h.carga && (anda || k === 'trepa')) POSE[h.carga > 1 ? 'lleva2' : 'lleva1'](ch, this, h, x);
     POSE[k === 'subeAuto' || k === 'bajaAuto' ? 'auto' : k]?.(ch, this, h, x);
