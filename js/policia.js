@@ -72,7 +72,7 @@ export const policia = {
     if (c.stun > 0) { c.stun -= dt; c.an = 'quieto'; parar(c, PASO.corre, dt); mover(g, c, dt, { q: 'th' }); return; }
     const tapa = b => b === -3 ? g.tapa(-3) : g.tapa(b);
     if (c.ar) {
-      const th = c.ar, A = th.ar;
+      const th = c.ar, A = th.ar; if ((c.salt || c.pt) && ['rinde', 'rodillas'].includes(A.ph)) { this.guiar(c, 3, PASO.corre, dt, tapa); return; } // primero termina el salto
       if (A.ph === 'rodillas' || A.ph === 'rinde' && !A.r && Math.hypot(th.x - c.x, th.z - c.z) > 1.3) { // acercarse al que ya se entregó
         if (caza && A.ph === 'rodillas' && A.es) { A.c = -1; c.ar = null; return; } const d = Math.hypot(th.x - c.x, th.z - c.z);
         if (d < 1.15 && !c.salt && g.up(th.x) === g.up(c.x) && g.recta(c.x, c.z, th.x, th.z, 0)) { if (A.es) { A.ph = 'escolta'; c.path = []; c.tr = []; c.rp = 0; } else { A.ph = 'rinde'; A.k = .5; A.r = null; } return; }
@@ -86,7 +86,7 @@ export const policia = {
     if (caza) {
       const T = this.objetivo(c, P); c.T = T;
       if (T) {
-        const d = Math.hypot(T.x - c.x, T.z - c.z), junto = g.up(T.x) === g.up(c.x) && !c.y && !T.y && !T.aire && !['sube', 'trepa', 'salta'].includes(T.st);
+        const d = Math.hypot(T.x - c.x, T.z - c.z), junto = g.up(T.x) === g.up(c.x) && !c.y && !c.salt && !c.pt && !T.y && !T.aire && !['sube', 'trepa', 'salta'].includes(T.st);
         // Algunos se entregan al ver que no hay salida
         if (junto && d < 3.2 && !T.ent && g.los(c.x, c.z, T.x, T.z, false)) { T.ent = 1; if (this.rnd() < [0, .5, .22, .1][T.tier] + (T.fall > 0 ? .4 : 0)) { this.arrest(T, 'La policía', c.i); P.got++; c.ar = T; this.decir(c, '¡Quieto ahí!'); return; } }
         if (junto && d < 1.02 && g.los(c.x, c.z, T.x, T.z, false)) {

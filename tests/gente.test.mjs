@@ -1,7 +1,7 @@
 // Ningún personaje atraviesa a otro: ladrones, policías, detenidos, Rubén, perro y gansos.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Sim } from '../js/sim.js';
+import { Sim, Grid } from '../js/sim.js';
 import { casa, ORDEN } from '../js/campania.js';
 import { capital } from '../js/daily.js';
 import { separar, ANCHO } from '../js/gente.js';
@@ -41,3 +41,13 @@ test('el camino rodea a un detenido arrodillado', () => {
   const S = noche(5, 'sensores', 3); for (let i = 0; i < 60; i += S.th.length ? 1 : 0) S.step(.05); const t = S.th[0]; t.x = 3; t.z = S.L.lot[1] / 2 + 2.6; t.st = 'detenido'; t.ar = { ph: 'rodillas', k: 1, c: -1, es: 1 }; S.step(.05); const z = t.z, s = Math.sign(t.x), otro = { x: t.x - s * 1.3, z, y: 0, r: 0, vx: 0, vz: 0 }, [ex, ez] = S.esquivo(otro, t.x + s * 1, z); assert.ok(Math.abs(ez - z) > ANCHO, 'apunta al costado'); assert.ok((ex - otro.x) * s > 0);
 });
 test('la misma semilla sigue dando la misma noche', () => { const r = () => { const S = noche(7, 'guardianes', 11); while (!S.over) { S.step(.05); S.ev.length = 0; } return JSON.stringify([S.result, S.th.map(t => [t.x, t.z, t.end])]); }; assert.equal(r(), r()); });
+test('nadie esposa, lleva ni baila flotando en el aire', () => {
+  let arrestos = 0; for (const [id, seed] of [[1, 1], [1, 3], [1, 4], [3, 3]]) {
+    const L = casa(id), f = new Grid(L).ops.find(o => o.ext && o.nz > 0 && !o.up && o.t === 'door'), d = (t, dx, uid) => ({ uid, t, ups: true, x: f.x + dx, z: f.z + .12, r: 0, wr: 0 }), S = new Sim(L, { devices: [d('cam_wifi', 0, 1), d('sirena_ext', -.6, 2), d('luz', .6, 3)], used: {}, nerf: {}, lic: {}, protocol: 'manual' }, seed); let k = 0;
+    while (!S.over) {
+      S.step(.05); S.ev.length = 0; if (++k % 40 === 0 && S.th.some(t => S.live(t) && t.seen > 0 && !t.flee)) S.act('911');
+      for (const c of S.police?.cops || []) if (c.ar?.ar?.ph === 'esposa') { arrestos++; assert.ok(!(c.y > .02) && !c.salt, `${id}/${seed}: policía a ${c.y} m`); } for (const t of S.th) assert.ok(!(t.anim === 'baila' && t.y > .02), 'baila a ' + t.y);
+    }
+  }
+  assert.ok(arrestos > 50, 'arrestos ' + arrestos);
+});

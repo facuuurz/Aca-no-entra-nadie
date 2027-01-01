@@ -26,8 +26,10 @@ export const ladron = {
     if (th.fall > 0) { th.fall -= dt; parar(th, PASO.corre, dt); mover(g, th, dt, { q: 'th' }); th.anim = th.fall0 - th.fall < .45 && th.fk ? 'tropieza' : th.fall < 1.05 ? 'levanta' : 'cae'; return; }
     const slow = th.slow || 1; th.slow = 0; if (th.suelto > 0) th.suelto -= dt;
     const quieto = an => { th.anim = an; if (th.st === 'sube' || th.st === 'trepa' || th.st === 'salta') return; parar(th, PASO.camina, dt); mover(g, th, dt, { q: 'th' }); };
-    if (th.stun > 0) { th.stun -= dt; if (th.lk) mirar(th, Math.atan2(th.lk[0] - th.x, th.lk[1] - th.z), dt, 4); quieto(th.stk || 'susto'); if (th.stun <= 0) th.stk = ''; return; }
-    if (th.dance > 0) { th.dance -= dt; th.act = 'baila'; quieto('baila'); return; }
+    // En pleno salto primero cae: recién ahí se asusta o se pone a bailar
+    const vuelo = th.st === 'salta', trepado = vuelo || th.st === 'trepa' || th.st === 'sube';
+    if (th.stun > 0 && !vuelo) { th.stun -= dt; if (th.lk) mirar(th, Math.atan2(th.lk[0] - th.x, th.lk[1] - th.z), dt, 4); quieto(th.stk || 'susto'); if (th.stun <= 0) th.stk = ''; return; }
+    if (th.dance > 0 && !trepado) { th.dance -= dt; th.act = 'baila'; quieto('baila'); return; }
     if (!th.flee && this.rnd() < dt * .035 && !th.say) this.bubble(th, th.T.say[Math.floor(this.rnd() * th.T.say.length)]);
     // Con el amanecer no se inicia otra búsqueda. Se termina la interacción en curso y se vuelve con lo que ya se tiene.
     if (this.reloj() >= this.L.dur && th.st === 'anda' && th.goal?.k !== 'salir') { if (!th.carry.length) this.flee(th, 'amanecer'); else this.exit(th); this.bubble(th, '¡Ya abrió la panadería!'); return; }
