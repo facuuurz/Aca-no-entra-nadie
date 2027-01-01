@@ -33,7 +33,7 @@ export async function tutorial() {
   if (!p) { E.pausa = 1; const si = await confirmar({ titulo: 'La casita de Nati', texto: 'Nati se va de vacaciones y te deja las llaves. En tres minutos aprendés todo haciéndolo: armás la casa, viene un ladrón de verdad y lo mandás en cana. <b>Lo que uses hoy lo paga ella.</b>', si: 'Dale, mostrame', no: 'Ya sé jugar' }); if (!E) return; E.pausa = 0; if (!si) await saltear(true); }
 }
 async function cargar(L) { if (G.L?.id === L.id) { G.L = G.grid.L = G.V.L = L; G.V.resetNight(); } else await al.cargando(() => al.openLevel(L)); }
-function desmontar() { for (const e of [caja, mano, css]) e?.remove(); apagarLuces(); removeEventListener('keydown', tocada, true); removeEventListener('pointerdown', tocada, true); removeEventListener('wheel', tocada, true); document.body.classList.remove('tuto'); caja = mano = css = null; }
+function desmontar() { for (const e of [caja, mano, css]) e?.remove(); apagarLuces(); document.removeEventListener('click', panel); removeEventListener('keydown', tocada, true); removeEventListener('pointerdown', tocada, true); removeEventListener('wheel', tocada, true); document.body.classList.remove('tuto'); caja = mano = css = null; }
 async function volver() { desmontar(); E = null; G.tutor = null; if (G.ph === 'night' || G.ph === 'trans') abandonar(); G.save = progress.save; G.daily = null; nextUid(); G.sel = null; G.elegidos = new Set(); }
 async function saltear(ya) {
   if (!ya) { E.pausa = 1; const si = await confirmar({ titulo: '¿Saltear el tutorial?', texto: 'Lo podés repetir cuando quieras desde el menú.', si: 'Saltear', no: 'Sigo aprendiendo' }); if (!E) return; E.pausa = 0; if (!si) return; }
@@ -67,7 +67,7 @@ function entrar(i) {
   p.entra?.(E); if (p.frente && i <= NOCHE) alFrente(); pintar();
 }
 // Si el jugador dejó la casa de espaldas, la vista vuelve al frente para que se vea lo que brilla.
-function alFrente() { const c = G.S.cam.position, o = G.S.ctl.target, a = Math.atan2(c.x - o.x, c.z - o.z), h = Math.atan2(G.home.p.x - G.home.t.x, G.home.p.z - G.home.t.z), d = c.distanceTo(o); if (angosta() || Math.abs(Math.atan2(Math.sin(a - h), Math.cos(a - h))) > .5 || d < 11 || d > 26 || o.distanceTo(G.home.t) > 3) fly(G.home.p, G.home.t, .9); }
+function alFrente() { const c = G.S.cam.position, o = G.S.ctl.target, a = Math.atan2(c.x - o.x, c.z - o.z), h = Math.atan2(G.home.p.x - G.home.t.x, G.home.p.z - G.home.t.z), d = c.distanceTo(o); if (angosta() || Math.abs(Math.atan2(Math.sin(a - h), Math.cos(a - h))) > .5 || d < 11 || d > 26 || o.distanceTo(G.home.t) > 3) { const y = new T.Vector3(0, innerHeight > innerWidth ? 2.6 : 0, 0); fly(G.home.p.clone().add(y), G.home.t.clone().add(y), .9); } } // parado, la casa baja para que el panel no la tape
 function completar() { const p = paso(); E.festejo = p.espera || 1.5; G.tutor.freno = 0; regla = css.textContent = ''; apagarLuces(); mano.hidden = true; (A.paso || A.ok).call(A); pintar(); }
 function seguir() { paso().alSalir?.(E); if (E.vuelta != null) { const v = E.vuelta; E.vuelta = null; entrar(v); } else if (E.i + 1 < PASOS.length) entrar(E.i + 1); else { E.hecho = 1; pintar(); } }
 function retroceder(i, m) { E.vuelta = Math.max(E.vuelta ?? 0, E.i); entrar(i); decir(m); }
@@ -133,9 +133,10 @@ function pintar() {
 }
 function montar() {
   document.body.classList.add('tuto'); caja = document.createElement('section'); caja.id = 'tuto'; caja.className = 'pan'; caja.setAttribute('aria-label', 'Tutorial'); mano = document.createElement('div'); mano.id = 'mano'; mano.hidden = true; mano.setAttribute('aria-hidden', 'true'); mano.innerHTML = '<svg viewBox="0 0 32 40"><path d="M11 3.500a3 3 0 0 1 6 0V17l1-.2a2.600 2.600 0 0 1 3.200 1.900 2.600 2.600 0 0 1 3.800 1.800 2.500 2.500 0 0 1 4 2.100v6.600C29 35 25 39 19 39c-4.600 0-7-2-9.200-5.400L4.200 25c-1.700-2.800 1.500-5.600 4-3.400L11 24z"/></svg>'; css = document.createElement('style'); document.body.append(caja, mano, css);
-  caja.onclick = e => { const u = e.target.closest('[data-u]')?.dataset.u; if (!u) return; A.tick(); e.target.closest('button').blur(); if (u === 'lista') { const l = caja.querySelector('.lista'); l.hidden = !l.hidden; e.target.setAttribute('aria-expanded', !l.hidden); } else if (u === 'rep') repetir(); else saltear(); };
-  addEventListener('keydown', tocada, true); addEventListener('pointerdown', tocada, true); addEventListener('wheel', tocada, { capture: true, passive: true });
+  document.addEventListener('click', panel); addEventListener('keydown', tocada, true); addEventListener('pointerdown', tocada, true); addEventListener('wheel', tocada, { capture: true, passive: true });
 }
+// Escucha en el documento: si el panel mismo fuera tocable, el celular le daría los toques que caen cerca del borde.
+function panel(e) { const u = caja && e.target.closest?.('#tuto [data-u]')?.dataset.u; if (!u) return; A.tick(); e.target.closest('button').blur(); if (u === 'lista') { const l = caja.querySelector('.lista'); l.hidden = !l.hidden; e.target.setAttribute('aria-expanded', !l.hidden); } else if (u === 'rep') repetir(); else saltear(); }
 // La tecla o el botón dibujado se ilumina al usarlo
 function tocada(e) {
   if (!caja) return; const l = e.type === 'keydown' ? caja.querySelectorAll(`[data-k="${CSS.escape(e.key === ' ' ? 'espacio' : e.key === 'Escape' ? 'esc' : e.key.toLowerCase())}"]`) : caja.querySelectorAll(`[data-r="${e.type === 'wheel' ? 'rueda' : e.button === 2 ? 'der' : 'izq'}"]`);

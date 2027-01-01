@@ -66,6 +66,7 @@ class Juego:
 
     def luz(self, i=0):
         """Punto de pantalla de un lugar que brilla y que no está tapado."""
+        self.p.wait_for_function('G.V.dv.size >= G.save.devices.length')  # los modelos se bajan a pedido
         self.tick(.1)
         r = self.e("""() => { const t = G.V.G.children.find(o => o.f && o.m), out = [];
             for (const c of t?.children || []) { const v = c.position.clone().project(G.S.cam), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; if (document.elementFromPoint(x, y)?.id === 'c') out.push([x, y]); } return out; }""")

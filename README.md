@@ -39,6 +39,7 @@ Cada uno se mueve distinto, elige qué robar según valor y peso, y lleva un car
 | N | Empezar la noche |
 | 1, 2, 3, 4 | Sirena, luces, voz y 911 |
 | Tab o C, F, Espacio | Cámaras, seguir a un ladrón, frenar el tiempo |
+| H | Todos los controles |
 | M, Esc | Silenciar y menú |
 
 Casi todas se pueden cambiar en el menú. También se juega con el dedo.
@@ -71,4 +72,4 @@ El ZIP de `dist` es el juego estático listo para subir a cualquier hosting con 
 
 ## Documentación
 
-[Entrega](docs/entrega.md) · [Auditoría](docs/auditoria.md) · [Investigación](docs/investigacion.md) · [Físicas](docs/fisicas.md) · [Animaciones](docs/animaciones.md) · [Inteligencia artificial](docs/inteligencia-artificial.md) · [Interfaz](docs/interfaz.md) · [Mejoras](docs/mejoras.md) · [Economía](docs/economia.md) · [Propiedades](docs/propiedades.md) · [Casa de Mariano](docs/casa-de-mariano.md) · [Rendimiento](docs/rendimiento.md) · [Pruebas](docs/testing.md) · [Licencias](docs/licencias.md) · [Contratos](docs/contratos.md) · [Sonido](docs/sonido.md) · [Álbum](docs/album.md) · [Modo libre](docs/modo-libre.md)
+[Entrega](docs/entrega.md) · [Auditoría](docs/auditoria.md) · [Investigación](docs/investigacion.md) · [Físicas](docs/fisicas.md) · [Animaciones](docs/animaciones.md) · [Inteligencia artificial](docs/inteligencia-artificial.md) · [Interfaz](docs/interfaz.md) · [Tutorial](docs/tutorial.md) · [Mejoras investigadas](docs/investigacion-mejoras.md) · [Mejoras](docs/mejoras.md) · [Economía](docs/economia.md) · [Propiedades](docs/propiedades.md) · [Casa de Mariano](docs/casa-de-mariano.md) · [Rendimiento](docs/rendimiento.md) · [Pruebas](docs/testing.md) · [Licencias](docs/licencias.md) · [Contratos](docs/contratos.md) · [Sonido](docs/sonido.md) · [Álbum](docs/album.md) · [Modo libre](docs/modo-libre.md)

@@ -35,11 +35,11 @@ Había tres causas en `main.js`:
 - **Puntos ciegos**: celdas de la casa y del terreno que ninguna cámara ni sensor mira.
 - **Accesos**: cada entrada se marca como regalada, a medias o bien, según si alguien avisa y si tardan 9 segundos o más en abrirla.
 
-El repaso previo usa esos datos. Avisa y nunca impide empezar. Se desactiva desde el mismo cuadro o desde el menú.
+El repaso previo muestra plata, cámaras, sensores, consumo y autonomía en todas las casas. Las entradas sin cubrir se avisan solo en la casa 1. Nunca impide empezar. Se desactiva desde el mismo cuadro o desde el menú.
 
 ## Accesibilidad
 
-Letra de 90 % a 130 %, más contraste, paleta azul y naranja, movimiento reducido, dieciocho teclas reasignables, foco visible y atrapado en los cuadros. Las teclas nuevas nunca pisan una que el jugador ya había cambiado.
+Letra de 90 % a 130 %, más contraste, paleta azul y naranja, movimiento reducido, diecinueve teclas reasignables, foco visible y atrapado en los cuadros. Las teclas nuevas nunca pisan una que el jugador ya había cambiado.
 
 ## Módulos
 
@@ -52,7 +52,9 @@ Letra de 90 % a 130 %, más contraste, paleta azul y naranja, movimiento reducid
 | `taller.js`, `fichas.js` | Ficha, comparación y mejoras |
 | `noche.js`, `etiquetas.js` | Noche interpolada, avisos y carteles |
 | `resultados.js`, `parte.js` | Análisis, repetición y clip |
-| `titulo.js`, `menu.js`, `guia.js` | Inicio, menú y tutorial |
+| `titulo.js`, `menu.js` | Inicio, menú y hoja de controles (tecla H) |
+| `guia.js`, `pasos.js`, `guiada.js` | [Tutorial](tutorial.md) |
+| `album.js`, `libre.js` | [Álbum](album.md) y [práctica](modo-libre.md) |
 
 ## Pruebas
 
