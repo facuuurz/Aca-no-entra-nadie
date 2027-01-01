@@ -5,7 +5,7 @@ import { Sim } from './sim.js';
 import { MH } from './devices3d.js';
 import { foto, mezcla } from './foto.js';
 import { nivel } from './mejoras.js';
-import { $, G, OP, esc, fmt, toast, persist, calma, mobile, consejo, tecla } from './comun.js';
+import { $, G, OP, esc, fmt, toast, persist, calma, mobile, consejo, tecla, confirmar } from './comun.js';
 import { Etiquetas, presencia } from './etiquetas.js';
 import { ico } from './iconos.js';
 import { record } from './parte.js';
@@ -17,14 +17,22 @@ import { results } from './resultados.js';
 
 const tv = new T.Vector3(); let etiquetas = null;
 export const nuevasEtiquetas = () => { etiquetas?.limpiar(); etiquetas = new Etiquetas($('lab'), { nombre: id => THIEF[id].n, nivel: id => THIEF[id].tier, tocar: seguir }); };
-export const clock = t => { const m = 22 * 60 + t / G.L.dur * 480, h = Math.floor(m / 60) % 24; return String(h).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0'); };
+export const clock = q => { const t = G.sim?.reloj ? G.sim.reloj(q) : q, m = 22 * 60 + t / G.L.dur * 480, h = Math.floor(m / 60) % 24; return String(h).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0'); };
 export function banner(t, s, r) { const b = $('ban'); b.innerHTML = `<b class="${r ? 'r' : ''}">${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}`; clearTimeout(G.bt); G.bt = setTimeout(() => b.innerHTML = '', 2600); }
 
 // ---------- empezar
 export async function pedirNoche() {
   if (G.ph !== 'plan' || G.pidiendo || G.tutor && !G.tutor.deja('noche')) return; G.pidiendo = 1; document.activeElement?.blur(); cancelar(); cerrarTaller(); try { if ((OP.res || G.tutor) && !await repaso()) return; await startNight(); } finally { G.pidiendo = 0; }
 }
+// Si algo falla al armar la noche, se vuelve al armado con la plata y los equipos intactos.
 export async function startNight() {
+  if (G.ph !== 'plan') return; const antes = JSON.stringify([G.save.devices, G.save.money]);
+  try { await arrancar(); } catch (e) {
+    console.error(e); G.go = null; G.sim = null; G.fr = null; G.S.cam.clearViewOffset(); G.S.setNight(0); [G.save.devices, G.save.money] = JSON.parse(antes); G.plan();
+    if (await confirmar({ titulo: 'La noche no arrancó', texto: 'Algo falló al empezar. Tu plata y tus equipos están como los dejaste.', si: 'Probar otra vez', no: 'Seguir armando' })) await startNight();
+  }
+}
+async function arrancar() {
   if (G.ph !== 'plan') return; const { S, V, L, grid } = G, Sv = G.save; Sv['p2' + L.id] = 1; persist(); G.ph = 'trans'; olvidar(); document.body.classList.add('noc'); G.capa = ''; for (const i of ['vCov', 'vCie', 'vAcc']) { $(i).classList.remove('on'); $(i).setAttribute('aria-pressed', 'false'); } V.showCov([]); $('lab').innerHTML = '';
   S.torch.forEach(l => { l.intensity = 0; l.angle = .34; l.penumbra = .6; l.decay = 1.4; }); for (const i of ['pie', 'intel', 'bInf', 'insp', 'taller', 'der']) $(i).hidden = true; consejo(''); document.getElementById('selb')?.remove(); V.lv = 2; A.play('slam', .5); cortina(); Sv.learned = '';
   const copia = JSON.parse(JSON.stringify({ protocol: Sv.protocol, lic: Sv.lic || {}, nerf: Sv.nerf, used: Sv.used, devices: Sv.devices })); G.sim = G.tutor ? G.tutor.sim(L, copia) : new Sim(L, copia, G.daily?.seed || window.__seed || Math.floor(Math.random() * 9999) + 1); Object.assign(G, { frames: [], evs: [], incidents: [], agarrados: [], tabState: null, feedPin: 0, tutN: 0, tut9: 0, seg: -1, s0: null, s1: null, bor: [] });
@@ -84,7 +92,7 @@ export function onEv(e) {
     case 'pipe': log(e.m, 'bad', e); borde(...at, 'alerta', ROJO); A.play('metal', .5, .7, p); moment(e, 5.5); break;
     case 'cae': { log(e.m, 'good', e); if (hy > .3) A.play('whoosh', .6, .8, p); G.cayendo = h; } moment(e, 9.5, 1); break;
     case 'pum': A.play('punch', .9, .9, p); A.play('horn', .4); pop(...at, '¡PUM!', '#fff'); S.shake = calma() ? 0 : .05; break;
-    case 'porton': log(e.m); A.play('metal', .6, .6); break; case 'abren': A.play('unlock', .5, 1, p); break; case 'retiro': log(e.m); break; case 'zafa': log(e.m, 'bad', e); borde(...at, 'alerta', ROJO); A.play('whoosh', .6, 1, p); moment(e, 7); break;
+    case 'porton': log(e.m); A.play('metal', .6, .6); break; case 'abren': A.play('unlock', .5, 1, p); break; case 'retiro': case 'espera': log(e.m); break; case 'cayo': A.play(grid.up(h.x) || h.inside ? 'stepW' : 'stepG', .7, .7, p); if (e.h > 1) F.burst(hx, hy + .05, h.z, 8, { c: '#8a8272', v: .9, up: .6, l: .4, s: .04 }); break; case 'zafa': log(e.m, 'bad', e); borde(...at, 'alerta', ROJO); A.play('whoosh', .6, 1, p); moment(e, 7); break;
     case 'burro': log(e.m, 'good', e); if (e.tr) { A.play('punch', .6, 1.1, p); A.play('horn', .3); } else if (e.foto) A.play('shutter', .7); pop(...at, e.foto ? '¡Flash!' : '¡Burro!', '#ffd23a'); moment(e, 6.5); break;
     case 'hack0': log(e.m, 'bad', e); borde(...at, 'sentir', ROJO); A.tone(880, .5, .08, 'square', 1760); pop(...at, 'Hackeando', '#3dff8a'); break; case 'hack': log(e.m, 'bad', e); A.play('stat', .5); banner('Te hackearon', e.m, 1); moment(e, 7); break;
     case 'cut': log(e.m, 'bad', e); banner('Cortaron la luz', 'Fueron directo al medidor', 1); break; case 'power': log(e.m, e.bad ? 'bad' : 'good'); if (e.src === 'red') A.play('up', .6); else { A.play('down', 1); S.shake = .04; } break; case 'ups': log(e.m, 'bad'); A.play('down', .8); break;

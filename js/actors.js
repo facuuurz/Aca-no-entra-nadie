@@ -8,6 +8,7 @@ let LIB;
 export async function loadAnims() { if (LIB) return LIB; const a = await glb('p/anims'); LIB = {}; for (const c of a.animations) LIB[c.name] = c; return LIB; }
 const maskDone = new Map(), DAMA = /Female/;
 const MOVIL = new Set(['quieto', 'camina', 'sigilo', 'corre', 'escoltado', 'escolta', 'miraCam', 'suelta', 'susto', 'tropieza']);
+const QUIETAS = new Set(['trepa', 'baja', 'salta', 'cruza', 'descuelga', 'vuela', 'desliza', 'aterriza']); // el cuerpo no marcha: manda la pose
 export class Person {
   constructor(o) { this.o = o; this.g = new T.Group(); this.cur = null; this.k = 'quieto'; this.T = Math.random() * 9; this.te = 0; this.ac = {}; this.x = {}; this.h0 = { an: 'quieto' }; this.lod = 0; this.deb = 0; this.caida = 0; this.vv = 0; this.aa = 0; this.ww = 0; }
   async init() {
@@ -42,7 +43,7 @@ export class Person {
     // velocidad, aceleración y giro medidos sobre lo que de verdad se movió
     const ry = this.g.rotation.y; if (this.gx == null) { this.gx = g.x; this.gz = g.z; this.gr = ry; this.vv = 0; } let dx = g.x - this.gx, dz = g.z - this.gz, v = Math.hypot(dx, dz) / dt; if (v > 9) { v = this.vv; c.suelta(); } this.gx = g.x; this.gz = g.z; const w = ang(ry - this.gr) / dt; this.gr = ry;
     this.aa = damp(this.aa, clamp((v - this.vv) / dt, -9, 9), 6, dt); this.vv = damp(this.vv, v, 18, dt); this.ww = damp(this.ww, clamp(w, -6, 6), 8, dt);
-    const anda = this.enMarcha = !FONDO[k] && k !== 'trepa' && k !== 'baja' && k !== 'salta'; this.marcha.paso(anda ? v : 0, dt); if (!anda) this.marcha.mov = 0;
+    const anda = this.enMarcha = !FONDO[k] && !QUIETAS.has(k); this.marcha.paso(anda ? v : 0, dt); if (!anda) this.marcha.mov = 0;
     for (const n in this.ac) { const q = this.ac[n]; if (!q.lo) q.w = damp(q.w, q === this.fondo ? 1 : 0, k === 'estornuda' ? 12 : 7, dt); if (q.w < .004) q.w = q === this.fondo ? .01 : 0; }
     this.pesos(); this.mx.update(dt);
     // canales
@@ -50,6 +51,11 @@ export class Person {
     ch.mas('tx', r.enc + .012 * Math.sin(T0 * (1.7 + s * 3)) + s * .1); ch.mas('hx', r.cab - r.enc * .6); ch.mas('cy', -r.flex + r.reb * Math.sin(f * 2) * mv); ch.mas('tz', r.vai * Math.sin(f) * mv); ch.mas('cx', r.vai * .28 * Math.sin(f) * mv); ch.mas('ty', r.hom * Math.sin(f + 1.2) * mv);
     if (r.ner && k === 'quieto') ch.mas('hy', r.ner * .5 * Math.sin(T0 * 1.1) * Math.sin(T0 * .37)); if (r.codo) { ch.mas('lx', r.codo * 2); ch.mas('rx', -r.codo * 2); }
     if (s > .02) { ch.mas('ty', Math.sin(T0 * 31) * s * .02); ch.mas('tz', Math.sin(T0 * 27 + 1) * s * .02); }
+    // Arranque: el peso se adelanta antes que los pies. Frenada: clava los talones, se sienta hacia atrás y abre los brazos.
+    const va = anda && this.vv > .25, corria = this.pico > 2.3; this.pico = Math.max(this.vv, (this.pico || 0) - dt * 3.2); if (va && !this.iba) this.arr = 1; if (anda && corria && this.aa < -3.2 && !(this.fre > 0)) this.fre = 1; this.iba = va;
+    this.arr = Math.max(0, (this.arr || 0) - dt * 2.6); this.fre = Math.max(0, (this.fre || 0) - dt * 2.2);
+    if (this.arr) { const q = Math.sin(this.arr * 3.1416); ch.mas('tx', .17 * q); ch.mas('cy', -.05 * q); ch.mas('hx', -.1 * q); }
+    if (this.fre) { const q = Math.sin(Math.min(1, this.fre * 1.15) * 3.1416); ch.mas('tx', -.2 * q); ch.mas('cy', -.1 * q); ch.mas('cz', -.06 * q); ch.mas('hx', .12 * q); if (!h.carga) { ch.mano('L', .46, 1.12, .2, .7 * q); ch.mano('R', -.46, 1.08, .16, .7 * q); } }
     if (mv > .2) { ch.mas('px', clamp(this.aa * .03, -.16, .2) + run * .06); ch.mas('pz', clamp(-this.vv * this.ww * .035, -.22, .22)); }
     if (h.carga && (anda || k === 'trepa')) POSE[h.carga > 1 ? 'lleva2' : 'lleva1'](ch, this, h, x);
     POSE[k === 'subeAuto' || k === 'bajaAuto' ? 'auto' : k]?.(ch, this, h, x);

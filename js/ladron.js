@@ -30,7 +30,7 @@ export const ladron = {
     if (th.dance > 0) { th.dance -= dt; th.act = 'baila'; quieto('baila'); return; }
     if (!th.flee && this.rnd() < dt * .035 && !th.say) this.bubble(th, th.T.say[Math.floor(this.rnd() * th.T.say.length)]);
     // Con el amanecer no se inicia otra búsqueda. Se termina la interacción en curso y se vuelve con lo que ya se tiene.
-    if (this.t >= this.L.dur && th.st === 'anda' && th.goal?.k !== 'salir') { if (!th.carry.length) this.flee(th, 'amanecer'); else this.exit(th); this.bubble(th, '¡Ya abrió la panadería!'); return; }
+    if (this.reloj() >= this.L.dur && th.st === 'anda' && th.goal?.k !== 'salir') { if (!th.carry.length) this.flee(th, 'amanecer'); else this.exit(th); this.bubble(th, '¡Ya abrió la panadería!'); return; }
     if (th.tier === 1 && this.burrada(th, dt)) return; if (th.perk.includes('hackea') && this.hackear(th, dt)) { quieto('hackea'); th.act = 'hackea'; return; }
     if (th.st === 'sube') { this.sube(th, dt); return; }
     if (th.st === 'abre') { th.prog += dt; th.act = 'abre'; quieto('abre'); if (th.prog > .45) th.st = 'anda'; return; }
@@ -78,11 +78,11 @@ export const ladron = {
     if (pt?.k === 'sky') {
       const sky = pt.o, inn = sky.inc === c; th.st = 'trepa'; th.sky = sky; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; [th.tx, th.tz] = [tx, tz]; th.x0up = g.up(th.x) ? 1 : 0; this.say('sky', th.n + (inn ? ' va por el techo' : ' escapa por el techo'), { th, bad: inn });
       // Pared, techo, claraboya y caída: cada tramo dura lo que corresponde a su largo
-      const camino = Math.max(.3, (Math.hypot(g.rx(tx) - g.rx(th.x), tz - th.z) - .7) / (th.flee ? 2.4 : 1.5)), sube = th.perk.includes('trepa') ? 1.9 : 3; th.tramos = sky.drop ? null : inn ? [sube, camino, sky.open ? .2 : this.opTime(sky, th, true), .75] : [1.7, camino, 0, 1.6];
+      const camino = Math.max(.3, (Math.hypot(g.rx(tx) - g.rx(th.x), tz - th.z) - .7) / (th.flee ? 2.4 : 1.5)), sube = th.perk.includes('trepa') ? 1.9 : 3; th.tramos = sky.drop ? null : inn ? [sube, camino, sky.open ? .2 : this.opTime(sky, th, true), .75] : [1.7, camino, 0, 1.15];
       th.need = th.tramos ? th.tramos.reduce((a, b) => a + b, 0) : inn ? (sky.open ? 2.6 : 2.6 + this.opTime(sky, th, true)) : 3; return;
     }
     if (pt) {
-      const up = pt.a === pc ? 1 : 0; th.st = 'sube'; th.pt = pt; th.ptu = up; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; const lento = this.carga(th) === 2 ? 1.5 : 1; th.need = pt.k === 'stair' ? 3.1 * lento / Math.min(1.7, th.sp * (th.flee ? 1.7 : 1)) : up ? this.pipeT(pt.o, th) : th.flee ? 1.1 : 2.4;
+      const up = pt.a === pc ? 1 : 0; th.st = 'sube'; th.pt = pt; th.ptu = up; th.prog = 0; [th.fx, th.fz] = [th.x, th.z]; const lento = this.carga(th) === 2 ? 1.5 : 1; th.need = pt.k === 'stair' ? 3.1 * lento / Math.min(1.7, th.sp * (th.flee ? 1.7 : 1)) : up ? this.pipeT(pt.o, th) : th.flee ? 1 : 1.5;
       if (pt.k === 'pipe' && up) { this.say('pipe', th.n + ' trepa por el ' + this.opName(pt.o.i).toLowerCase(), { th, o: pt.o, bad: 1 }); const gr = pt.o.devs.find(d => d.t === 'grasa'), gl = nv(gr); th.cae = gr && (gr.usos || 0) < [3, 6, 6][gl - 1] && !gr.hit[th.i] && this.rnd() < [0, .95, .75, .55][th.tier] + (gl === 3 ? .25 : 0) ? gr : th.tier === 1 && !th.cay && this.rnd() < .45 ? 1 : 0; } return;
     }
     const e = this.borde(pc, c);
@@ -92,12 +92,27 @@ export const ladron = {
     } else if (e < 0) {
       const cl = this.climbT(e, th); if (cl <= .3) { th.pi++; return; } if (e === -4 && !this.g.cerrado) { th.st = 'salta'; th.alto = .5; th.need = cl; }
       else {
-        th.st = 'trepa'; th.need = cl; th.cl = 1;
+        th.st = 'trepa'; this.fases(th, cl); th.cl = 1;
         for (const t of ['espinas', 'concertina', 'cerco']) { const d = this.dev.find(d => d.t === t); if (!d || !d.ok) continue; const l = nv(d); if (t === 'cerco') { this.scare(th, 42, t, 'Patada al trepar', d); this.asusta(th, 2); this.say('zap', '', { th }); this.bubble(th, 'Bzzzzt'); this.trip(d, th); } else this.scare(th, t === 'espinas' ? (l === 3 ? 26 : 14) : 16, t, '', d); }
         if (e < -1 && this.count('porton') && this.lv('porton') === 3) this.scare(th, 16, 'porton');
       }
     } else { th.pi++; return; }
     th.prog = 0; th.sky = null; th.r1 = Math.atan2(tx - px, tz - pz); [th.fx, th.fz] = [th.x, th.z]; const k = th.st === 'trepa' ? .4 : .1; [th.tx, th.tz] = [tx + (tx - px) * k, tz + (tz - pz) * k];
+  },
+  // Una trepada tiene cuatro tramos. Subir absorbe toda la demora de las defensas; pasar, descolgarse y caer duran lo que le lleva a un cuerpo.
+  fases(th, total) {
+    const f = this.L.fence, h = { medianera: 1.55, muro: 2, reja: 1.4, cerco: .8 }[f] || 1.4, mono = th.perk.includes('trepa'), cuelga = !th.flee && !mono && (f === 'medianera' || f === 'muro'), resto = cuelga ? h * .38 : h, c = mono ? .35 : th.flee ? .4 : cuelga ? .75 : .55, b = cuelga ? .4 : 0, v = Math.sqrt(2 * resto / 9.81);
+    const s = Math.max(mono ? .6 : .9, total - c - b - v); th.tr = { s, c, b, v, h, resto, cuelga, n: Math.max(1, Math.round(s / 3.4)) }; th.need = s + c + b + v;
+  },
+  // Altura de los pies mientras sube: intentos que resbalan y uno que llega
+  altura(F, q) {
+    const i = Math.min(F.n - 1, Math.floor(q * F.n)), u = q * F.n - i; if (i < F.n - 1) return F.h * .5 * (suave((u - .1) / .35) - suave((u - .82) / .16));
+    return F.h * (.55 * suave((u - .1) / .38) + .45 * suave((u - .56) / .44));
+  },
+  // Toca el piso después de saltar o soltarse
+  aterriza(th, h) {
+    const torpe = th.tier === 1 ? .28 : th.flee && !th.perk.includes('trepa') ? .16 : 0; this.ruido(th.x, th.z, th.perk.includes('silencioso') ? 2 : 4 + h * 2); this.say('cayo', '', { th, h });
+    if (h > 1 && this.rnd() < torpe) { this.caer(th, 1.5, 1); if (!th.flee) this.bubble(th, '¡Mi tobillo!'); this.say('pum', '', { th }); } else this.asusta(th, th.flee ? .16 : .34, 'aterriza');
   },
   forzar(th, dt) {
     const o = th.op; th.act = 'fuerza'; if (o.open) { th.st = 'anda'; return; } th.prog += dt;
@@ -105,14 +120,14 @@ export const ladron = {
     mirar(th, o.nx || o.nz ? Math.atan2(-o.nx, -o.nz) * (1) + (g => (o.nx * (th.x - o.x) + o.nz * (th.z - o.z) < 0 ? Math.PI : 0))() : Math.atan2(o.x - th.x, o.z - th.z), dt); th.desc = 1;
     for (const d of o.devs) {
       const l = nv(d); if (d.t === 'vibracion' && d.ok && th.prog > (l > 1 ? .4 : 1.6) && !d.hit[th.i]) { d.hit[th.i] = 1; this.trip(d, th); } if (d.t === 'smart' && d.ok && th.prog > 2 && !d.hit[th.i]) { d.hit[th.i] = 1; this.trip(d, th); }
-      if (d.t === 'film' && !d.hit[th.i] && th.prog > 3) { d.hit[th.i] = 1; this.tag(th, 'film'); this.bubble(th, '¿Este vidrio no se rompe?'); } if (d.D.hard) { this.aporta(d.t, dt * 3, d); if (th.prog > 4) this.tag(th, d.t); }
+      if (d.t === 'film' && !d.hit[th.i] && th.prog > 3) { d.hit[th.i] = 1; this.tag(th, 'film'); this.bubble(th, '¿Este vidrio no se rompe?'); } if (d.D.hard) { this.aporta(d.t, dt * 3, d); if (th.prog > 4) { this.tag(th, d.t); this.scare(th, dt * .7, d.t, '', d); if (th.st !== 'fuerza') return; } } // lo que no cede los pone nerviosos
     }
     if (th.prog < th.need) return; o.open = true; o.shut = false; this.ver++; th.st = 'abre'; th.prog = 0; this.ruido(o.x, o.z, o.t === 'window' ? 12 : 9); this.say('open', this.opName(o.i) + ' forzada', { th, o, bad: 1 });
     for (const d of o.devs) if (d.t === 'magnetico' && d.ok) { this.trip(d, th); if (nv(d) === 3) this.scare(th, 22, 'magnetico', '', d); }
     if (o.t !== 'door') for (const d of this.dev) if (d.t === 'rotura' && d.ok && (o.t === 'window' || o.t === 'sliding') && Math.hypot(d.x - o.x, d.z - o.z) < this.alcance(d)) this.trip(d, th);
   },
   trepar(th, dt) {
-    const g = this.g; th.prog += dt; const k = Math.min(1, th.prog / th.need), sm = (a, b) => suave((k - a) / (b - a)), x0 = th.x, z0 = th.z; th.act = th.st === 'salta' ? '' : 'trepa'; if (!th.sky) mirar(th, th.r1, dt);
+    const g = this.g; th.prog += dt; const k = Math.min(1, th.prog / th.need), x0 = th.x, z0 = th.z; let bajo = 0; th.act = th.st === 'salta' ? '' : 'trepa'; if (!th.sky && th.st === 'salta') mirar(th, th.r1, dt);
     if (th.st === 'salta') { const m = suave(k); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.y = Math.sin(Math.PI * k) ** .8 * th.alto; th.anim = 'salta'; }
     else if (th.sky?.drop) { const q = th.sky.open || th.x0up === 0 ? 0 : 1; if (q) { th.anim = 'palanca'; th.act = 'fuerza'; if (th.prog > th.need - 2.6) this.abreClaraboya(th); } else { const u = suave((th.prog - th.need + 2.6) / 2.6); [th.x, th.z, th.y] = g.trav({ o: th.sky, k: 'drop' }, u, th.x0up ? 0 : 1); if (u < .25) { const w = u * 4; th.x = th.fx + (th.x - th.fx) * (Math.abs(th.x - th.fx) < 5 ? w : 1); th.z = th.fz + (th.z - th.fz) * w; } if (u > .75) { const w = (u - .75) * 4, fx = Math.abs(th.x - th.tx) < 5; if (fx) th.x += (th.tx - th.x) * w; th.z += (th.tz - th.z) * w; } th.anim = th.x0up ? 'baja' : 'trepa'; } }
     else if (th.sky) {
@@ -121,12 +136,19 @@ export const ladron = {
       if (t < a) { const q = t / a; u = inn ? borde * suave((q - .6) / .4) : 0; y = y0 + (alto(inn ? borde : 0) - y0) * suave(q); th.anim = 'trepa'; }
       else if (t < a + b) { const q = (t - a) / b; u = inn ? borde + (1 - borde) * q : (1 - borde) * q; y = alto(u); th.anim = th.flee ? 'corre' : 'sigilo'; th.r1 = Math.atan2(X1 - X0, th.tz - th.fz); mirar(th, th.r1, dt); }
       else if (t < a + b + c) { u = 1; y = alto(1); th.anim = 'palanca'; th.act = 'fuerza'; }
-      else { const q = Math.min(1, (t - a - b - c) / d); if (inn) { this.abreClaraboya(th); u = 1; const h0 = alto(1), h1 = y1; y = Math.max(h1, h0 - .5 * 9.81 * (q * d) ** 2); th.anim = q < .9 ? 'baja' : 'levanta'; } else { u = 1 - borde * (1 - suave(q * 3)); y = y1 + (alto(1 - borde) - y1) * (1 - suave(q)); th.anim = 'baja'; } }
+      else { const q = Math.min(1, (t - a - b - c) / d); if (inn) { this.abreClaraboya(th); u = 1; const h0 = alto(1), h1 = y1; y = Math.max(h1, h0 - .5 * 9.81 * (q * d) ** 2); th.anim = q < .9 ? 'baja' : 'levanta'; } else { const y0 = alto(1 - borde), colg = .45, w = q * d, suelta = Math.max(.3, y0 - y1 - 1.5); u = 1 - borde * (1 - suave(q * 3)); if (w < colg) y = y0 + (y1 + suelta - y0) * suave(w / colg); else y = Math.max(y1, y1 + suelta - .5 * 9.81 * (w - colg) ** 2); th.anim = w < colg ? 'descuelga' : 'vuela'; bajo = 1; } }
       const x = X0 + (X1 - X0) * u; th.z = th.fz + (th.tz - th.fz) * u; const arriba = t < a ? g.up(th.fx) : t >= a + b + c ? g.up(th.tx) : g.up(th.fx) && g.up(th.tx); th.x = arriba ? x + g.off : x; th.y = y - g.fy(th.x);
     }
-    else { th.y = (sm(0, .42) - sm(.62, 1)) * ({ medianera: 1.55, muro: 2, reja: 1.4, cerco: .8 }[this.L.fence] || 1.4); const m = sm(.36, .68); th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; th.anim = k < .5 ? 'trepa' : 'baja'; }
+    else {
+      const F = th.tr, t = th.prog; let m, r = th.r1;
+      if (t < F.s) { const q = t / F.s; th.y = this.altura(F, q); m = .3 * suave((q - 1 + .5 / F.s) * F.s * 2); th.anim = 'trepa'; }
+      else if (t < F.s + F.c) { const q = (t - F.s) / F.c; th.y = F.h + Math.sin(Math.PI * q) * .1; m = .3 + .32 * suave(q); if (F.cuelga && q > .25) r += Math.PI; th.anim = 'cruza'; }
+      else if (t < F.s + F.c + F.b) { const q = (t - F.s - F.c) / F.b; th.y = F.h + (F.resto - F.h) * suave(q); m = .62 + .08 * q; r += Math.PI; th.anim = 'descuelga'; }
+      else { const u = t - F.s - F.c - F.b; th.y = Math.max(0, F.resto - .5 * 9.81 * u * u); m = (F.cuelga ? .7 : .62) + (F.cuelga ? .3 : .38) * Math.min(1, u / F.v); if (F.cuelga) r += Math.PI; th.anim = 'vuela'; }
+      th.x = th.fx + (th.tx - th.fx) * m; th.z = th.fz + (th.tz - th.fz) * m; mirar(th, r, dt, 9); bajo = F.h;
+    }
     th.v = Math.hypot(th.x - x0, th.z - z0) / dt; if (th.v > 9) th.v = 0;
-    if (k < 1) return; th.y = 0; th.st = 'anda'; [th.x, th.z] = [th.tx, th.tz]; th.sky = null; th.cl = 0; th.pi++; th.tx = th.tz = null; this.risk = null; if (th.fl2) { const r = th.fl2; th.fl2 = 0; this.flee(th, r); }
+    if (k < 1) return; th.y = 0; th.st = 'anda'; [th.x, th.z] = [th.tx, th.tz]; th.sky = null; th.cl = 0; th.pi++; th.tx = th.tz = null; this.risk = null; if (bajo) this.aterriza(th, bajo); if (th.fl2) { const r = th.fl2; th.fl2 = 0; const c = [th.fall, th.stun, th.stk]; this.flee(th, r); [th.fall, th.stun, th.stk] = c; }
   },
   abreClaraboya(th) { const o = th.sky; if (o.open) return; o.open = true; this.ver++; this.say('open', this.opName(o.i) + ' forzada', { th, o, bad: 1 }); for (const d of o.devs) if (d.ok && (d.t === 'magnetico' || d.t === 'vibracion')) this.trip(d, th); },
   // Altura del techo en un punto, con la misma pendiente que dibuja la casa
@@ -136,7 +158,7 @@ export const ladron = {
   },
   // Escalera o caño. Entra y sale del trazado sin saltos.
   sube(th, dt) {
-    const g = this.g, p = th.pt, up = th.ptu, cd = th.fl2, x0 = th.x, z0 = th.z; th.anim = p.k === 'pipe' ? up ? 'trepa' : 'baja' : th.flee ? 'corre' : 'camina'; th.act = p.k === 'pipe' ? 'trepa' : ''; th.prog += dt; const k = Math.min(1, th.prog / th.need);
+    const g = this.g, p = th.pt, up = th.ptu, cd = th.fl2, x0 = th.x, z0 = th.z; th.anim = p.k === 'pipe' ? up ? 'trepa' : 'desliza' : th.flee ? 'corre' : 'camina'; th.act = p.k === 'pipe' ? 'trepa' : ''; th.prog += dt; const k = Math.min(1, th.prog / th.need);
     if (p.k === 'pipe' && up) {
       for (const d of p.o.devs) if (d.t === 'puas') { this.aporta('puas', dt * 3, d); if (th.prog > 3) this.tag(th, 'puas'); if (nv(d) === 3 && !d.hit[th.i]) { d.hit[th.i] = 1; this.scare(th, 16, 'puas', '', d); } }
       if (cd && k < .8 || th.cae && k > .45) {
@@ -145,9 +167,11 @@ export const ladron = {
         if (cd) { th.fl2 = 0; this.flee(th, cd); } else if (!th.flee) this.plan(th); return;
       }
     }
-    const q = g.trav(p, k, up), [ex, ez] = g.pos(up ? p.b : p.a), a = g.trav(p, 0, up), b = g.trav(p, 1, up), i = 1 - suave(k * 5), f = suave((k - .8) * 5); th.x = q[0] + (th.fx - a[0]) * i + (ex - b[0]) * f; th.z = q[1] + (th.fz - a[1]) * i + (ez - b[1]) * f; th.y = q[2]; mirar(th, q[3], dt, 9);
+    // Por el caño se sube a tirones: cada brazada avanza y descansa.
+    let kk = k; if (p.k === 'pipe' && up) { const n = Math.max(6, Math.round(th.need / .8)), w = k * n, j = Math.floor(w); kk = Math.min(1, (j + suave((w - j) * 1.35)) / n); }
+    const q = g.trav(p, kk, up), [ex, ez] = g.pos(up ? p.b : p.a), a = g.trav(p, 0, up), b = g.trav(p, 1, up), i = 1 - suave(k * 5), f = suave((k - .8) * 5); th.x = q[0] + (th.fx - a[0]) * i + (ex - b[0]) * f; th.z = q[1] + (th.fz - a[1]) * i + (ez - b[1]) * f; th.y = q[2]; mirar(th, q[3], dt, 9);
     const v = Math.hypot(th.x - x0, th.z - z0) / dt; th.v = p.k === 'stair' ? (v < 9 ? v : th.v) : 0; if (k < 1) return;
-    [th.x, th.z] = [ex, ez]; th.y = 0; th.st = 'anda'; th.pt = null; th.pi++; th.sv = p.k === 'stair' ? th.v : 0; if (p.k === 'pipe' && !up && th.tier === 1 && th.flee) { this.caer(th, 1.6); this.say('cae', th.n + ' se tiró de la terraza', { th }); } if (cd) { th.fl2 = 0; this.flee(th, cd); }
+    [th.x, th.z] = [ex, ez]; th.y = 0; th.st = 'anda'; th.pt = null; th.pi++; th.sv = p.k === 'stair' ? th.v : 0; if (p.k === 'pipe' && !up && th.tier === 1 && th.flee) { this.caer(th, 1.6); this.say('cae', th.n + ' se tiró de la terraza', { th }); } else if (p.k === 'pipe' && !up) this.aterriza(th, .6); if (cd) { th.fl2 = 0; this.flee(th, cd); }
   },
   // los burros se arruinan solos
   burrada(th, dt) {
@@ -175,6 +199,6 @@ export const ladron = {
   grab(th, G) {
     if (G.k === 'senuelo') { G.d.dead = 1; const l = nv(G.d); this.scare(th, 38, 'senuelo', '¡Purpurina!', G.d); th.ev = Math.min(1, th.ev + (l === 3 ? 1 : .6)); th.glit = 1; this.see(th, 99); this.asusta(th, 1.6); this.say('glitter', '', { th, d: G.d }); this.bubble(th, '¡Purpurina no!'); if (!th.flee) this.plan(th); return; }
     const l = this.loot[G.l.i]; if (!this.sigueAhi(G)) { this.plan(th); return; } l.taken = 1; if (l.tir) { this.stat.recuperado -= l.v; l.tir = null; } th.carry.push(l.i); this.ruido(th.x, th.z, l.ruido * 9); if (l.safe && nv(l.safe) === 3) { th.ev = 1; this.see(th, 99); } for (const h of this.g.sol) if (h.li === l.i) h.off = 1;
-    this.say('grab', th.n + ' agarró: ' + l.n, { th, l, bad: 1 }); if (this.t < this.L.dur && th.carry.length < th.cap && l.manos < 2 && th.fear < 55) this.plan(th); else this.exit(th);
+    this.say('grab', th.n + ' agarró: ' + l.n, { th, l, bad: 1 }); if (this.reloj() < this.L.dur && th.carry.length < th.cap && l.manos < 2 && th.fear < 55) this.plan(th); else this.exit(th);
   },
 };

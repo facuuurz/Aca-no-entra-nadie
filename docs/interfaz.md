@@ -37,6 +37,12 @@ Había tres causas en `main.js`:
 
 El repaso previo muestra plata, cámaras, sensores, consumo y autonomía en todas las casas. Las entradas sin cubrir se avisan solo en la casa 1. Nunca impide empezar. Se desactiva desde el mismo cuadro o desde el menú.
 
+## Fichas
+
+La ficha muestra siempre para qué sirve el equipo, su ventaja, su debilidad, contra quién rinde y con qué se combina, antes y después de comprarlo. `js/relaciones.js` también detecta lo que le falta para funcionar, como una central sin sensores. Los 16 equipos de toda la casa se instalan con un botón y no al primer toque. Lo que una casa no puede usar va al final del catálogo con el motivo.
+
+![Ficha de la central](capturas/ui-ficha.jpg)
+
 ## Accesibilidad
 
 Letra de 90 % a 130 %, más contraste, paleta azul y naranja, movimiento reducido, diecinueve teclas reasignables, foco visible y atrapado en los cuadros. Las teclas nuevas nunca pisan una que el jugador ya había cambiado.

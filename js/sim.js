@@ -17,7 +17,7 @@ export function upsWh(niveles) { return niveles.reduce((a, lv) => a + [DEV.ups.w
 
 export class Sim {
   constructor(L, S, seed = 1) {
-    this.L = L; this.S = S; this.dif = L.dif ?? L.id; this.ver = 0; this.g = new Grid(L); this.t = 0; this.seed = seed * 7919 + 13; this.ev = []; this.th = []; this.wi = 0; this.over = false; for (const p of this.g.ports) if (p.a < 0 || p.b < 0) console.warn('portal fuera del plano', L.id, p.o);
+    this.L = L; this.S = S; this.dif = L.dif ?? L.id; this.ver = 0; this.pausa = 0; this.pausas = []; this.turno = 0; this.g = new Grid(L); this.t = 0; this.seed = seed * 7919 + 13; this.ev = []; this.th = []; this.wi = 0; this.over = false; for (const p of this.g.ports) if (p.a < 0 || p.b < 0) console.warn('portal fuera del plano', L.id, p.o);
     this.inventory = new Map();
     this.mejor = new Map();
     for (const d of S.devices) { this.inventory.set(d.t, (this.inventory.get(d.t) || 0) + 1); this.mejor.set(d.t, Math.max(this.mejor.get(d.t) || 1, nv(d))); }
@@ -34,7 +34,7 @@ export class Sim {
     this.mobs = [];
     for (const d of this.dev) if (['perro', 'garita', 'aspiradora', 'dron', 'gansos'].includes(d.t)) for (let k = 0; k < (d.t === 'gansos' ? 3 : 1); k++)
       this.mobs.push({ t: d.t, d, k, hx: d.x + (k === 1 ? 1 : 0), hz: d.z + (k === 2 ? 1 : 0), x: d.x + (k === 1 ? .8 : 0), z: d.z + (k === 2 ? .8 : 0), y: 0, r: d.r || 0, st: 'casa', path: [], pi: 1, rp: 0, busy: 0, an: 'quieto' });
-    this.evs = L.ev.map(e => ({ k: e[0], a: e[1], b: e[1] + e[2], on: false })); this.total = this.loot.reduce((a, l) => a + l.v, 0);
+    this.evs = L.ev.map(e => ({ k: e[0], a: e[1], d: e[2], on: false })); this.total = this.loot.reduce((a, l) => a + l.v, 0);
     this.fav = Object.entries(S.used || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); this.meter = [-L.lot[0] / 2 + 1.2, L.lot[1] / 2 - .4]; this.meterCut = 0;
     const X = this.count('gabinete'); this.meterT = 5 + (X ? 16 + (this.lv('gabinete') > 1 ? 10 : 0) : 0);
     this.power(0);
@@ -85,7 +85,7 @@ export class Sim {
   // -------- miedo
   E(th, t, lv = this.lv(t)) { return eff(this.S, t, lv) * (th && th.perk.includes('aprende') && this.fav.includes(t) ? .5 : 1); }
   scare(th, a, t, txt, d) {
-    if (!th || th.st === 'fin' || th.st === 'detenido') return 0; const lv = d ? nv(d) : this.lv(t), dif = this.dif, cap = (dif > 6 ? 44 : dif > 4 ? 50 : 58) * this.E(th, t, lv), had = th.by[t] || 0; const v = Math.min(a * (t === 'base' ? 1 : this.E(th, t, lv)), Math.max(0, cap - had)); if (v <= 0) return 0;
+    if (!th || th.st === 'fin' || th.st === 'detenido') return 0; const lv = d ? nv(d) : this.lv(t), dif = this.dif, cap = (dif > 6 ? 44 : dif > 4 ? 50 : 58) * (DEV[t]?.tope || 1) * this.E(th, t, lv), had = th.by[t] || 0; const v = Math.min(a * (t === 'base' ? 1 : this.E(th, t, lv)), Math.max(0, cap - had)); if (v <= 0) return 0;
     th.by[t] = had + v; th.calm = 0; th.fear += v / th.br; this.stat.miedo += v / th.br; if (d) d.st.m += v; this.aporta(t, v, d); this.tag(th, t); if (txt) this.say('hit', txt, { th, equipment: t });
     if (th.fear >= 100 && !th.flee) this.flee(th, 'miedo'); return v;
   }
@@ -148,12 +148,12 @@ export class Sim {
   pipeT(o, th) { let c = th.perk.includes('trepa') ? 2.4 : th.tier === 3 ? 5 : th.tier === 2 ? 6.5 : 8; for (const d of o.devs) if (d.t === 'puas') c += (DEV.puas.climb + [0, 5, 10][nv(d) - 1]) * this.E(th, 'puas', nv(d)) * (th.perk.includes('trepa') ? .6 : 1); return c; }
   climbT(e, th) {
     const L = this.L, lento = this.carga(th) === 2 ? 1.6 : 1, bajo = !['reja', 'muro'].includes(L.fence), P0 = this.count('porton'); if (e === -3 && this.g.abierto) return 0;
-    if (bajo && !P0) { if (e === -3) return 0; if (e === -4) return (th.perk.includes('trepa') ? .6 : th.tier === 1 ? 1.2 : .9) * lento; }
+    if (bajo && !P0) { if (e === -3) return 0; if (e === -4) return (th.perk.includes('trepa') ? .5 : th.flee ? .6 : th.tier === 1 ? 1 : .75) * lento; } // el murete se pasa de un salto
     let c = e < -1 && bajo ? 0 : FENCE[L.fence]; const P = P0; if (e < -1 && P) c = Math.max(c, 5) + [0, 3, 7][this.lv('porton') - 1] + (['reja', 'muro'].includes(L.fence) ? 3 : 0);
     if (c > 0) { for (const t of ['espinas', 'concertina', 'cerco']) { const d = this.dev.find(d => d.t === t); if (d && (t !== 'cerco' || d.ok)) c += DEV[t].climb * this.E(th, t); } } if (th.perk.includes('trepa')) c = Math.min(c * .25, 3); return c * lento;
   }
   costs(th) {
-    const g = this.g, risk = this.riskMap(th), car = th.tier === 3 ? 1.4 : th.tier === 1 ? .25 : .9; const cl1 = this.climbT(-1, th) * 1.15, cl2 = this.climbT(-2, th) * 1.15, cl3 = this.climbT(-3, th) * 1.15, cl4 = this.climbT(-4, th) * 1.4, pesado = this.carga(th) === 2;
+    const g = this.g, risk = this.riskMap(th), car = th.tier === 3 ? 1.4 : th.tier === 1 ? .25 : .9; const cl1 = this.climbT(-1, th) * 1.15, cl2 = this.climbT(-2, th) * 1.15, cl3 = this.climbT(-3, th) * 1.15, cl4 = this.climbT(-4, th) * 1.05, pesado = this.carga(th) === 2;
     const ce = e => e === -1 ? cl1 : e === -2 ? cl2 : e === -3 ? cl3 : e === -4 ? cl4 : e >= 10 ? (g.ops[e - 10].open ? g.ops[e - 10].t === 'window' ? pesado ? 3 : 1.4 : 0 : this.opTime(g.ops[e - 10], th) * th.noise[e - 10] * 1.1 + .5) : 0;
     const cc = c => (g.block[c] ? 60 : 1) / th.sp + risk[c] * car; const tr = th.perk.includes('trepa'); return [ce, cc, (p, up) => { const o = p.o; if (pesado && (p.k === 'pipe' || !o.open)) return up ? 1e7 : 60; if (p.k === 'pipe') return up ? this.pipeT(o, th) * (tr ? .5 : .9) * (th.noise[o.i] || 1) : 2.6; if (!tr) return th.flee && !up && o.open ? 4 : INF; return up ? (o.open ? 2 : 5 + this.opTime(o, th) * .8 * th.noise[o.i]) : 3; }];
   }
@@ -295,17 +295,25 @@ export class Sim {
   // persianas y cerraduras inteligentes se vuelven a cerrar solas
   recierra(dt) { for (const o of this.g.ops) { if (!o.open || (o.t !== 'window' && o.t !== 'sliding' && o.t !== 'door')) continue; const d = o.devs.find(d => (d.t === 'persiana' || d.t === 'smart') && d.ok); if (!d) continue; if (this.th.some(t => this.live(t) && Math.hypot(t.x - o.x, t.z - o.z) < 1.6)) { d.reT = 0; continue; } d.reT = (d.reT || 0) + dt; if (d.reT > 5) { d.reT = 0; o.open = false; this.ver++; this.aporta(d.t, 12, d); this.say('ok', this.opName(o.i) + (d.t === 'persiana' ? ': bajó la persiana otra vez' : ': se volvió a trabar sola')); } } }
   step(dt) {
-    if (this.over) return; this.t += dt; for (const e of this.evs) { const on = this.t >= e.a && this.t < e.b; if (on !== e.on) { e.on = on; if (e.k === 'apagon') this.gridOn = !on; if (e.k === 'internet') { this.netOn = !on; } this.say('event', on ? EVENT[e.k][0] : 'Terminó: ' + EVENT[e.k][0].toLowerCase(), { e: e.k, on, bad: on }); } }
+    if (this.over) return; this.t += dt; this.esperar(dt); const T = this.reloj(); for (const e of this.evs) { if (e.t0 == null && T >= e.a) e.t0 = this.t; const on = e.t0 != null && this.t < e.t0 + e.d; if (on !== e.on) { e.on = on; if (e.k === 'apagon') this.gridOn = !on; if (e.k === 'internet') { this.netOn = !on; } this.say('event', on ? EVENT[e.k][0] : 'Terminó: ' + EVENT[e.k][0].toLowerCase(), { e: e.k, on, bad: on }); } }
     for (const k in this.cds) if (this.cds[k] > 0) this.cds[k] -= dt; if (this.lights > 0) this.lights -= dt; this.power(dt);
-    while (this.wi < this.L.waves.length && this.t >= this.L.waves[this.wi][1]) this.spawn(this.L.waves[this.wi++][0]);
+    while (this.wi < this.L.waves.length && !this.hayPolicia() && T >= this.L.waves[this.wi][1] && this.t >= this.turno) { const W = this.L.waves, i = this.wi++; this.spawn(W[i][0]); if (W[i + 1]) this.turno = this.t + Math.min(4, W[i + 1][1] - W[i][1]); }
     this.devices(dt); this.recierra(dt); for (const t of this.th) this.thief(t, dt); for (const m of this.mobs) this.mob(m, dt); this.ruidos.length = 0; this.cops(dt); this.juntos(dt);
-    if (this.wi >= this.L.waves.length && this.th.every(t => !this.live(t)) && (!this.police || this.police.st === 'viene' && !this.police.retiro) && !this.th.some(t => t.st === 'detenido' && t.ar?.ph !== 'auto')) { this.endT = (this.endT || 0) + dt; if (this.endT > 2.5) this.finish(); } if (this.t > this.L.dur + 130) this.finish();
+    if (this.wi >= this.L.waves.length && this.th.every(t => !this.live(t)) && (!this.police || this.police.st === 'viene' && !this.police.retiro) && !this.th.some(t => t.st === 'detenido' && t.ar?.ph !== 'auto')) { this.endT = (this.endT || 0) + dt; if (this.endT > 2.5) this.finish(); } if (this.t > this.L.dur + this.pausa + 130) this.finish();
   }
+  // Con el patrullero en la puerta no llega nadie más. La noche espera y después sigue con las mismas distancias.
+  hayPolicia() { const P = this.police; return !!P && P.st !== 'viene' && !P.retiro; }
+  esperar(dt) {
+    if (!this.hayPolicia() || this.wi >= this.L.waves.length) { this.visita = 0; return; } this.pausa += dt; const u = this.pausas.at(-1);
+    if (this.visita) u[1] = this.t; else { this.visita = 1; this.pausas.push([this.t - dt, this.t]); this.say('espera', 'Hay un patrullero en la puerta. Los demás están dando vueltas a la manzana'); }
+  }
+  // Hora de la noche, sin contar las visitas de la policía
+  reloj(t = this.t) { let r = t; for (const [a, b] of this.pausas) if (t > a) r -= Math.min(t, b) - a; return r; }
   // Nadie se superpone: ladrones, policías y vigilador se corren entre sí. El que trabaja queda firme.
   juntos(dt) {
     const L = [], g = this.g, uy = e => (g.up(e.x) ? 1 : 0); for (const t of this.th) if (t.st !== 'fin' && !['sube', 'trepa', 'salta'].includes(t.st) && !t.aire && !['sube', 'auto', 'escolta', 'esposa'].includes(t.ar?.ph)) L.push({ e: t, r: .25, uy: uy(t), fijo: t.st !== 'anda' || t.fall > 0, fant: t.fant });
     for (const c of this.police?.cops || []) if (c.f === 'libre' && !c.ar && !c.pt && !c.salt && !(c.T && Math.hypot(c.T.x - c.x, c.T.z - c.z) < 1.4)) L.push({ e: c, r: .25, uy: uy(c), fijo: false });
-    for (const m of this.mobs) if (m.t === 'perro' || m.t === 'gansos') L.push({ e: m, r: m.t === 'perro' ? .3 : .2, uy: 0, fijo: false }); separar(L, dt);
+    for (const m of this.mobs) if ((m.t === 'perro' || m.t === 'gansos') && !m.salt) L.push({ e: m, r: m.t === 'perro' ? .3 : .2, uy: 0, fijo: false }); separar(L, dt);
   }
   finish() {
     if (this.over) return;

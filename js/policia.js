@@ -25,16 +25,18 @@ export const policia = {
     if (A.ph !== 'esposa') { c.an = d > .15 && A.k > .45 ? 'camina' : 'alto'; if (A.k > .45) { const v = Math.min(1.5, d / dt), k = d > 1e-4 ? v * dt / d : 0; c.x += (x - c.x) * k; c.z += (z - c.z) * k; c.v = v; } mirar(c, Math.atan2(th.x - c.x, th.z - c.z), dt); if (A.k >= 1 && d < .06 && Math.abs(ang(th.r - A.r)) < .15) { A.ph = 'esposa'; A.k = 0; this.say('esposas', '', { th }); } return false; }
     c.x = x; c.z = z; c.v = 0; c.sv = 0; mirar(c, A.r, dt); c.an = 'esposa'; A.k = Math.min(1, A.k + dt / T_ESPOSA); if (A.k < 1) return false; A.es = 1; return true;
   },
-  // Por dónde puede pasar un policía: abre puertas y portón, no trepa medianeras ni rompe ventanas.
-  floodPoli(a, stop, preso) { const g = this.g; return g.flood(a, e => e === -3 ? .5 : e < 0 ? INF : g.ops[e - 10].t === 'window' ? (g.ops[e - 10].open && !preso ? 3 : INF) : g.ops[e - 10].open ? 0 : g.ops[e - 10].t === 'door' ? 1 : 4, k => g.block[k] ? 60 : 1, g.off && !preso ? (p, u) => p.k === 'pipe' ? 9 : INF : null, stop); },
+  // Salto de un murete: cae a 40 cm del otro lado, sin frenar
+  brinco(c, pc, k) { const g = this.g, [ax, az] = g.pos(pc), [bx, bz] = g.pos(k); return { k: 0, bajo: 1, x0: c.x, z0: c.z, x1: bx + (bx - ax) * .6, z1: bz + (bz - az) * .6, r: Math.atan2(bx - ax, bz - az) }; },
+  // Por dónde puede pasar un policía: abre puertas y portón, no trepa medianeras ni rompe ventanas. El murete del frente lo salta, salvo que lleve a un detenido.
+  floodPoli(a, stop, preso) { const g = this.g; return g.flood(a, e => e === -3 ? .5 : e === -4 && !preso && !g.cerrado ? .8 : e < 0 ? INF : g.ops[e - 10].t === 'window' ? (g.ops[e - 10].open && !preso ? 3 : INF) : g.ops[e - 10].open ? 0 : g.ops[e - 10].t === 'door' ? 1 : 4, k => g.block[k] ? 60 : 1, g.off && !preso ? (p, u) => p.k === 'pipe' ? 9 : INF : null, stop); },
   // Avanza por su recorrido abriendo lo que haga falta. Devuelve la distancia que falta.
   guiar(c, v, P, dt, tapa) {
     const g = this.g; if (c.pt) { c.pk += dt / (c.pt.k === 'stair' ? 3.4 / Math.max(1.2, v) : c.pu ? 4.2 : 1.6); const k = Math.min(1, c.pk), q = g.trav(c.pt, k, c.pu), a = g.trav(c.pt, 0, c.pu), [ex, ez] = g.pos(c.pu ? c.pt.b : c.pt.a), b = g.trav(c.pt, 1, c.pu), i = Math.max(0, 1 - k * 5), f = Math.max(0, (k - .8) * 5), x0 = c.x; c.x = q[0] + (c.fx - a[0]) * i + (ex - b[0]) * f; const z0 = c.z; c.z = q[1] + (c.fz - a[1]) * i + (ez - b[1]) * f; c.y = q[2]; mirar(c, q[3], dt, 9); const w = Math.hypot(c.x - x0, c.z - z0) / dt; c.v = w < 9 ? w : c.v; c.an = c.pt.k === 'stair' ? (v > 2.4 ? 'corre' : 'camina') : 'trepa'; if (k >= 1) { c.y = 0; c.x = ex; c.z = ez; c.pt = null; c.pi++; } return 9; }
-    if (c.salt) { c.salt.k += dt / .95; const S = c.salt, k = Math.min(1, S.k), m = k * k * (3 - 2 * k); c.x = S.x0 + (S.x1 - S.x0) * m; c.z = S.z0 + (S.z1 - S.z0) * m; c.y = Math.sin(Math.PI * k) ** .8 * .78; c.an = 'salta'; mirar(c, S.r, dt); if (k >= 1) { c.y = 0; c.salt = null; c.pi++; } return 9; }
+    if (c.salt) { c.salt.k += dt / (c.salt.bajo ? .6 : .95); const S = c.salt, k = Math.min(1, S.k), m = k * k * (3 - 2 * k); c.x = S.x0 + (S.x1 - S.x0) * m; c.z = S.z0 + (S.z1 - S.z0) * m; c.y = Math.sin(Math.PI * k) ** .8 * (S.bajo ? .5 : .78); c.an = 'salta'; mirar(c, S.r, dt); if (k >= 1) { c.y = 0; c.salt = null; c.pi++; } return 9; }
     if (c.abre > 0) { c.abre -= dt; c.an = 'abre'; parar(c, PASO.corre, dt); mover(g, c, dt); if (c.abre <= 0) { if (c.puerta === 'porton') { g.abierto = true; this.say('porton', 'La policía abrió el portón'); } else { c.puerta.open = true; this.say('abren', '', { o: c.puerta }); } this.ver++; } return 9; }
     const n = c.path.length; if (c.pi >= n) return 0; let h = Math.max(1, c.pi); while (h < n) { const s = this.especial(c.path[h - 1], c.path[h]); if (s) break; h++; }
     let tx, tz, fin; if (h === c.pi) { const pc = c.path[h - 1], k = c.path[h]; [tx, tz] = g.pos(pc); fin = Math.hypot(tx - c.x, tz - c.z);
-      if (fin < .22) { const s = this.especial(pc, k), e = this.borde(pc, k), pt = g.port(pc, k); c.sv *= .4; if (pt) { c.pt = pt; c.pu = pt.a === pc ? 1 : 0; c.pk = 0; c.fx = c.x; c.fz = c.z; } else if (s === 'op') { c.abre = .45; c.puerta = g.ops[e - 10]; } else if (s === 'salta') { const [x1, z1] = g.pos(k); c.salt = { k: 0, x0: c.x, z0: c.z, x1, z1, r: Math.atan2(x1 - tx, z1 - tz) }; } else if (e === -3) { c.abre = .5; c.puerta = 'porton'; } else c.path = []; return 9; } }
+      if (fin < .22) { const s = this.especial(pc, k), e = this.borde(pc, k), pt = g.port(pc, k); c.sv *= .4; if (pt) { c.pt = pt; c.pu = pt.a === pc ? 1 : 0; c.pk = 0; c.fx = c.x; c.fz = c.z; } else if (s === 'op') { c.abre = .45; c.puerta = g.ops[e - 10]; } else if (s === 'salta') { const [x1, z1] = g.pos(k); c.salt = { k: 0, x0: c.x, z0: c.z, x1, z1, r: Math.atan2(x1 - tx, z1 - tz) }; } else if (e === -4 && !g.cerrado) c.salt = this.brinco(c, pc, k); else if (e === -3) { c.abre = .5; c.puerta = 'porton'; } else c.path = []; return 9; } }
     else { const j = tramo(g, c, c.path, c.pi, h - 1); c.pi = j; [tx, tz] = g.pos(c.path[j]); fin = falta(g, c, c.path, j, h - 1); if (Math.hypot(tx - c.x, tz - c.z) < (j < h - 1 ? .4 : .16)) c.pi = j + 1; }
     andar(c, tx, tz, v, h === n && c.sigue ? 1e9 : fin, P, dt); const m = mover(g, c, dt, { tapa, libre: c.suelto > 0 }); if (c.suelto > 0) c.suelto -= dt; if (m < dt * .1 && fin > .3) { c.trab = (c.trab || 0) + dt; if (c.trab > 1.6) { c.suelto = .6; c.trab = .5; c.rp = 0; this.stat.atascos++; } } else c.trab = 0;
     c.an = c.v > 2.3 ? 'corre' : c.v > .15 ? 'camina' : 'quieto'; return fin;
@@ -51,12 +53,12 @@ export const policia = {
       if (P.eta <= 0) { P.st = 'aca'; P.t = P.tc = P.got = 0; C.x = 0; C.k = 1; P.cops = [-.35, .55].map((dx, i) => cuerpo({ i, f: 'baja', k: -.18 * i, x: dx, z: C.z - .35, x0: dx, y: 0, r: Math.PI, path: [], pi: 1, rp: 0, an: 'bajaAuto', vis: 1 })); P.any = P.retiro || this.th.some(t => this.live(t) && this.near(t)); this.say('cops', P.retiro ? 'Llegó el móvil' : 'Llegó el patrullero'); if (!P.retiro) for (const t of this.th) if (this.live(t) && !t.flee && this.near(t)) { t.fear = 100; this.flee(t, 'policía'); } }
       return;
     }
-    if (P.st === 'seva') { P.tv = (P.tv || 0) + dt; C.x = -2.4 * P.tv * P.tv; C.k = Math.max(0, 1 - P.tv / 3.6); if (P.tv > 3.6) { this.police = null; this.pcd = 3 + this.dif * 3; this.say('copsgo', ''); } return; }
+    if (P.st === 'seva') { P.tv = (P.tv || 0) + dt; C.x = -2.4 * P.tv * P.tv; C.k = Math.max(0, 1 - P.tv / 3.6); if (P.tv > 3.6) { this.police = null; this.pcd = 6 + this.dif * 9 + (P.falsa ? 12 : 0); this.say('copsgo', ''); } return; }
     P.t += dt; const tope = g.off ? 36 : 26, quedan = this.th.filter(t => this.live(t) && this.near(t)), caza = !P.retiro && quedan.length && P.tc < tope && (P.tc < 14 || quedan.some(t => t.known)); if (caza || P.tc < 1) P.tc += dt;
-    const ya = this.wi >= this.L.waves.length && !this.th.some(t => this.live(t)), irse = !caza && !pend.length && (P.tc >= tope || P.t > 14 || ya || P.retiro);
+    const ya = this.wi >= this.L.waves.length && !this.th.some(t => this.live(t)), irse = !caza && !pend.length && (P.tc >= tope || P.t > (P.any || P.got ? 14 : 5) || ya || P.retiro);
     for (const c of P.cops) this.poli(c, P, dt, caza, pend, irse);
     if (P.cops.every(c => c.f === 'adentro')) {
-      if (!P.any && !P.got && !(P.auto && this.count('monitoreo'))) { this.stat.false911++; this.eta *= 1.25; this.stat.pay -= 30; this.say('false', 'Falsa alarma: multa de $30 y la próxima tardan más', { bad: 1 }); } P.st = 'seva';
+      if (!P.any && !P.got && !(P.auto && this.count('monitoreo'))) { P.falsa = 1; this.stat.false911++; this.eta *= 1.25; this.stat.pay -= 30; this.say('false', 'Falsa alarma: multa de $30 y la próxima tardan más', { bad: 1 }); } P.st = 'seva';
     }
     // Último recurso para que ninguna noche quede colgada. Las pruebas exigen que no se use.
     if (P.t > 400) { for (const t of pend) { t.ar.ph = 'auto'; this.stat.atascos += 100; } for (const c of P.cops) c.f = 'adentro'; }
@@ -71,7 +73,7 @@ export const policia = {
       const th = c.ar, A = th.ar;
       if (A.ph === 'rodillas' || A.ph === 'rinde' && !A.r && Math.hypot(th.x - c.x, th.z - c.z) > 1.3) { // acercarse al que ya se entregó
         if (caza && A.ph === 'rodillas' && A.es) { A.c = -1; c.ar = null; return; } const d = Math.hypot(th.x - c.x, th.z - c.z);
-        if (d < 1.15 && g.up(th.x) === g.up(c.x) && g.recta(c.x, c.z, th.x, th.z, 0)) { if (A.es) { A.ph = 'escolta'; c.path = []; c.tr = []; c.rp = 0; } else { A.ph = 'rinde'; A.k = .5; A.r = null; } return; }
+        if (d < 1.15 && !c.salt && g.up(th.x) === g.up(c.x) && g.recta(c.x, c.z, th.x, th.z, 0)) { if (A.es) { A.ph = 'escolta'; c.path = []; c.tr = []; c.rp = 0; } else { A.ph = 'rinde'; A.k = .5; A.r = null; } return; }
         if ((c.rp -= dt) <= 0) { c.rp = 1; if (!c.pt && !c.salt) this.ruta(c, th.x, th.z); } this.guiar(c, 3, PASO.corre, dt, tapa); if (!c.path.length) { c.an = 'quieto'; if (d < 2) { c.x += (th.x - c.x) * dt; c.z += (th.z - c.z) * dt; } } return;
       }
       if (A.ph === 'rinde' || A.ph === 'esposa') { if (this.esposar(c, th, dt)) { if (caza && this.objetivo(c, P)) { A.ph = 'rodillas'; A.k = 0; A.c = -1; c.ar = null; c.rp = 0; } else { A.ph = 'escolta'; A.k = 0; c.tr = []; th.rp = 0; } } return; }

@@ -1,5 +1,7 @@
 # Economía y balance
 
+Los cambios de precios y de fuerza de diciembre de 2026 están en [balance](balance.md), con sus mediciones. Las tablas de abajo son anteriores.
+
 - Una casa se abre al ganar la anterior. La plata y las mejoras se recuperan completas al mudarse.
 - El precio de una mejora es por equipo. Ver [mejoras](mejoras.md).
 - La banda aprende hasta dos modelos por victoria y les baja 25 % el rendimiento por escalón. Mejorar un equipo compensa ese equipo.

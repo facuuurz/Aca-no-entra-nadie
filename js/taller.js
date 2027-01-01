@@ -7,11 +7,18 @@ import { dondeEsta } from './cobertura.js';
 import { ico } from './iconos.js';
 import { A } from './audio.js';
 import { girar, miniatura } from './miniaturas.js';
-import { marcarTarjetas } from './catalogo.js';
-import { casa } from './campania.js';
+import { marcarTarjetas, tocarTarjeta } from './catalogo.js';
+import { casa, noVa } from './campania.js';
+import { contra, combina, falta } from './relaciones.js';
 import { cambio, refrescar, elegir, vender, mover, tomar, cancelar, soltar, localizar, pintarMarcas, mostrarCobertura, hud } from './planificar.js';
 
 const baja = t => DEV[t].n.toLowerCase();
+// Qué hace, para qué rinde y qué le falta. Se ve antes y después de comprarlo.
+const TECHO = `<svg class="dib" viewBox="0 0 240 96" role="img" aria-label="Un ladrón trepa la pared, camina por el techo y baja por la claraboya"><path class="ca" d="M24 90V46h150v44M12 48 99 14l87 34"/><path class="cl" d="m112 19 26 10-6 9-26-10z"/><path class="fl" d="M206 88V34q0-8-8-10l-40-2q-24-2-36 8v34m-8-9 8 10 8-10"/><circle cx="206" cy="84" r="6"/></svg>`;
+const explica = (t, d) => {
+  const D = DEV[t], S = G.save, sin = noVa(G.L, D), f = !sin && falta(t, S), con = sin ? [] : combina(t, S, x => DEV[x].u <= (G.L.eq ?? G.L.id) && !noVa(G.L, DEV[x]));
+  return `${sin ? `<div class="error">Esta casa no tiene ${sin}, así que acá no sirve. Lo vas a poder usar en otras.</div>` : ''}${D.on === 'sky' ? TECHO : ''}<dl class="fi"><dt>Para qué sirve</dt><dd>${esc(D.uso)}</dd><dt class="v">Ventaja</dt><dd>${esc(D.ven)}</dd><dt class="r">Debilidad</dt><dd>${esc(D.deb)}</dd><dt>Rinde contra</dt><dd>${esc(contra(t))}</dd></dl>${f ? `<div class="aviso">${d ? '' : 'Cuando lo pongas: '}${esc(f.m)}${DEV[f.t].u <= (G.L.eq ?? G.L.id) ? `<button data-ir="${f.t}">Ver ${esc(baja(f.t))}</button>` : ''}</div>` : ''}${con.length ? `<p class="nota">Se lleva bien con ${con.map(x => `<button class="lk" data-ir="${x}">${esc(baja(x))}</button>`).join(' y ')}.</p>` : ''}`;
+};
 const tablaCambios = (t, lv) => { const f = antesDespues(G.save, t, lv).filter(x => x[3]); return f.length ? `<table class="cmpT">${f.map(([k, a, b]) => `<tr><th>${esc(k)}</th><td class="de">${a}</td><td class="a">${b}</td></tr>`).join('')}</table>` : ''; };
 const licencia = t => { const l = G.save.lic?.[t]; return l > 1 ? `<p class="nota">Ya habías pagado esta mejora para todo el modelo: los que compres nacen en nivel ${l}.</p>` : ''; };
 
@@ -38,7 +45,8 @@ export function ficha(t, d) {
     const otros = mejorables(S, t), todos = presupuesto(S, otros.map(o => o.uid)); h += `<p class="uid">Equipo n.º ${d.uid} · ${esc(dondeEsta(G.grid, d))}<br>Nivel ${lv} ${pastillas(lv, !!p)}</p>`;
     h += error(); if (!OP.tut.mej && !G.tutor && p) h += pasos();
     if (p) { h += `<div class="sube ${p.precio > S.money ? '' : 'top'}"><h4>${esc(p.nombre)}</h4><p>${esc(p.que)}.</p>${tablaCambios(t, lv)}<div class="fila"><button class="btn" data-up="uno">Mejorar este · ${fmt(p.precio)}</button>${otros.length > 1 ? `<button class="btn sec" data-up="todos">Los ${otros.length} de este modelo · ${fmt(todos.total)}</button><button class="btn sec" data-ta="${t}">Elegir cuáles</button>` : ''}</div>${p.precio > S.money ? `<p class="nota">Te faltan ${fmt(p.precio - S.money)}.</p>` : ''}</div>`; } else h += '<div class="sube"><h4>Al máximo</h4><p>Este equipo ya tiene todas sus mejoras.</p></div>';
-  } else { h += `<canvas class="giro" width="240" height="150"></canvas><dl class="fi"><dt>Para qué sirve</dt><dd>${esc(D.uso)}</dd><dt class="v">Ventaja</dt><dd>${esc(D.ven)}</dd><dt class="r">Debilidad</dt><dd>${esc(D.deb)}</dd></dl>`; if (mobile || angosta()) h += `<div class="fila" style="margin-bottom:12px"><button class="btn" data-put="${t}">${fijo(t) ? 'Instalar' : 'Colocar'} · ${fmt(D.p)}</button></div>`; }
+    h += explica(t, d);
+  } else { h += `<canvas class="giro" width="240" height="150"></canvas>` + explica(t); if ((mobile || angosta() || fijo(t)) && !noVa(G.L, D)) h += `<div class="fila" style="margin-bottom:12px"><button class="btn" data-put="${t}">${fijo(t) ? 'Instalar' : 'Colocar'} · ${fmt(D.p)}</button></div>`; }
   h += `<dl class="st">${numeros(S, t, lv).map(s => `<dt>${s[0]}</dt><dd>${s[1]}</dd>`).join('')}</dl>`;
   if (!d) h += `<details><summary>Mejoras que admite</summary><ul>${D.up.map(u => `<li><b>${esc(u[0])}</b>, ${fmt(u[1])}. ${esc(u[2])}</li>`).join('')}</ul></details>`; h += licencia(t);
   if (desgaste(S, t, lv)) h += '<p class="nota">La banda ya le tomó la mano a este modelo. Cada nivel que le sumes compensa un 25 %.</p>';
@@ -79,7 +87,7 @@ function lista(c) {
 }
 export function instalarTaller() {
   const tuto = e => { if (!e.target.closest('[data-tut]')) return false; OP.tut.mej = 1; guardarOpciones(); return true; };
-  $('insp').onclick = e => { if (tuto(e)) { ficha(G.insT, G.sel); return; } const u = e.target.closest('[data-up]')?.dataset.up, d = G.sel; if (u && d) pagar(u === 'uno' ? [d.uid] : mejorables(G.save, d.t).map(x => x.uid)); if (e.target.closest('[data-sell]') && d) vender([d.uid]); if (e.target.closest('[data-mv]') && d) mover(d); const pt = e.target.closest('[data-put]'); if (pt) tomar(pt.dataset.put); if (e.target.closest('[data-x]')) cancelar(); const ta = e.target.closest('[data-ta]'); if (ta) abrirTaller(ta.dataset.ta); };
+  $('insp').onclick = e => { if (tuto(e)) { ficha(G.insT, G.sel); return; } const u = e.target.closest('[data-up]')?.dataset.up, d = G.sel; if (u && d) pagar(u === 'uno' ? [d.uid] : mejorables(G.save, d.t).map(x => x.uid)); if (e.target.closest('[data-sell]') && d) vender([d.uid]); if (e.target.closest('[data-mv]') && d) mover(d); const pt = e.target.closest('[data-put]'), ir = e.target.closest('[data-ir]'); if (pt) tomar(pt.dataset.put); if (ir) { const t = ir.dataset.ir, c = DEV[t].cat; if (!document.querySelector(`#cards .card[data-t="${t}"]`)) document.querySelector(`#tabs [data-c="${c}"]`)?.click(); tocarTarjeta(t); document.querySelector(`#cards .card[data-t="${t}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; } if (e.target.closest('[data-x]')) cancelar(); const ta = e.target.closest('[data-ta]'); if (ta) abrirTaller(ta.dataset.ta); };
   $('taller').onclick = e => {
     if (tuto(e)) { pintarTaller(); return; } const q = s => e.target.closest(s), S = G.save; if (q('[data-ce]')) { cerrarTaller(); elegir([]); return; } if (q('[data-vo]')) { G.tal = null; elegir([]); return; } const mo = q('[data-mo]'); if (mo) { A.tick(); G.tal = mo.dataset.mo; elegir([]); return; } const lo = q('[data-lo]'); if (lo) { const d = S.devices.find(x => x.uid === +lo.dataset.lo), estaba = G.elegidos.has(d.uid); A.tick(); localizar(d); if (!proxima(d) && !estaba) setTimeout(() => { G.elegidos.delete(d.uid); pintarMarcas(); }, 2500); pintarTaller(); return; }
     const r = q('[data-r]')?.dataset.r; if (r) { A.tick(); const p = (G.tal === 'elegidos' ? S.devices.filter(d => (G.compatibles || []).includes(d.uid)) : mejorables(S, G.tal)); let l = r === 'nada' ? [] : p; if (r === 'n1') l = p.filter(d => nivel(d) === 1); if (r === 'plata') { let m = S.money; l = [...p].sort((a, b) => proxima(a).precio - proxima(b).precio).filter(d => { const x = proxima(d).precio; if (x > m) return false; m -= x; return true; }); } elegir(l.map(d => d.uid)); return; } if (q('[data-pagar]')) pagar([...G.elegidos]);

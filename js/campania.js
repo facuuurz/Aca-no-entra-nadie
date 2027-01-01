@@ -9,4 +9,7 @@ export function libre(save, id) {
   const i = ORDEN.indexOf(id); if (i < 0) return false; if (!i || save.stars?.[id] || save.adv?.[id]) return true;
   const max = save.max || 1, previa = ORDEN[i - 1]; return !!save.stars?.[previa] || (id <= 8 ? id <= max : previa < max);
 }
+// Rejas de claraboya y defensas de caño no sirven en una casa que no los tiene.
+const PARTE = { sky: 'claraboya', pipe: 'caños para trepar' };
+export const noVa = (L, D) => PARTE[D.on] && !L.ops.some(o => o.t === D.on) ? PARTE[D.on] : '';
 export const ultima = save => ORDEN.filter(id => libre(save, id)).at(-1);

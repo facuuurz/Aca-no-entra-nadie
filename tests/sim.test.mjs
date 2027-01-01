@@ -77,7 +77,7 @@ test('la UPS mantiene la cámara hasta agotar su carga y vuelve a cargar', () =>
 test('la huida al trepar termina en el suelo y no conserva el recorrido previo', () => {
   const s = simple();
   const t = s.spawn('cacho');
-  Object.assign(t, { st: 'trepa', need: 1, prog: .99, fx: 0, fz: 8, tx: 0, tz: 9, y: 1, cl: 1 });
+  s.fases(t, 3); Object.assign(t, { st: 'trepa', prog: t.need - .01, fx: 0, fz: 8, tx: 0, tz: 9, y: 1, cl: 1 });
   s.scare(t, 100, 'perro', 'Ladrido');
   s.scare(t, 100, 'sirena_ext');
   assert.ok(t.fl2);
