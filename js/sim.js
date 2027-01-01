@@ -36,7 +36,7 @@ export class Sim {
       this.mobs.push({ t: d.t, d, k, hx: d.x + (k === 1 ? 1 : 0), hz: d.z + (k === 2 ? 1 : 0), x: d.x + (k === 1 ? .8 : 0), z: d.z + (k === 2 ? .8 : 0), y: 0, r: d.r || 0, st: 'casa', path: [], pi: 1, rp: 0, busy: 0, an: 'quieto' });
     this.evs = L.ev.map(e => ({ k: e[0], a: e[1], b: e[1] + e[2], on: false })); this.total = this.loot.reduce((a, l) => a + l.v, 0);
     this.fav = Object.entries(S.used || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); this.meter = [-L.lot[0] / 2 + 1.2, L.lot[1] / 2 - .4]; this.meterCut = 0;
-    const X = this.count('gabinete'); this.meterT = 5 + (X ? 16 + (devLevel(S, 'gabinete') > 1 ? 10 : 0) : 0);
+    const X = this.count('gabinete'); this.meterT = 5 + (X ? 16 + (this.lv('gabinete') > 1 ? 10 : 0) : 0);
     this.power(0);
   }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }

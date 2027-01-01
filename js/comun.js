@@ -22,7 +22,7 @@ export const progress = campaign(KEY, message => {
 export const G = window.G = { ph: 'load', save: progress.save, sel: null, elegidos: new Set(), ghost: null, pick: null, sp: 1, uid: 1, frames: [], evs: [] };
 export const OP = G.op = settings(store.get(KEY + 'o'));
 export const guardarOpciones = () => store.set(KEY + 'o', OP);
-export const persist = () => G.daily ? true : progress.write(G.save);
+export const persist = () => G.daily || G.tutor ? true : progress.write(G.save);
 export const mobile = matchMedia('(pointer:coarse)').matches;
 export const angosta = () => innerWidth <= 820 || innerHeight <= 480;
 export const calma = () => OP.mov === 0;

@@ -1,5 +1,6 @@
 import { DEV, LEVELS, PROTOCOLS } from './data.js';
 import { libre } from './campania.js';
+import { validar } from './album.js';
 
 export const VERSION = 3;
 
@@ -35,6 +36,8 @@ export function decode(raw) {
       }
       if (!s.version && int(s.bag?.[t],4096)) result.money += DEV[t].p * s.bag[t];
     }
+    const album = validar(s.album);
+    if (Object.keys(album).length) result.album = album;
     for (const k of ['fav','recientes']) if (Array.isArray(s[k])) result[k] = [...new Set(s[k].filter(known))].slice(0, k === 'fav' ? 62 : 8);
     for (const d of s.devices) {
       if (!d || !known(d.t) || !int(d.uid,1e9) || ids.has(d.uid)) return null;

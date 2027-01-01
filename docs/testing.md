@@ -16,12 +16,21 @@ node tools/masiva.mjs 10
 | `anim.test.mjs` | Patinaje de pies, esqueleto, esposado, patas del perro |
 | `ui.test.mjs` | Carteles de miedo, colocación sin encimarse, filtros |
 | `guardia.test.mjs` | Guardado, migración, guardia diaria, historial |
+| `sonido.test.mjs` | Capas de música, apagado solo y juego sin permiso de sonido |
+| `album.test.mjs`, `libre.test.mjs` | Figuritas, partidas viejas y práctica aislada de la campaña |
+| `guiada.test.mjs`, `equipos.test.mjs` | Noche guiada, aviso solo en la casa 1 y arranque con cada equipo en cada casa |
+| `rendimiento.test.mjs`, `sinred.py` | Calidad automática, lista de módulos y juego sin internet |
+| `tutorial.py` | Los quince pasos con mouse y teclado, y con gestos táctiles parado y acostado. Vender lo pedido, quedarse sin plata, recargar, cambiar teclas, abandonar, perder, saltear y entrar con una partida vieja |
 | `browser.py` | Juego real: comprar, treinta cámaras, mover, deshacer, noche, repetición, diaria |
 
 La CI corre todo menos la simulación masiva, que tarda unos ocho minutos.
 
 ## Errores que encontraron estas pruebas
 
+- Con el gabinete del medidor, la noche no arrancaba en ninguna casa.
+- El personaje de la portada podía aparecer dentro de la casa.
+- En el celular, «Volver a la casa» quedaba debajo de las velocidades.
+- El control de sintaxis de la CI no revisaba los módulos.
 - Un ladrón podía "agarrar" en su lugar original un objeto que otro había dejado caer en la vereda.
 - Entrar por la claraboya era un vuelo de siete metros por segundo.
 - Dos ladrones que esperaban el mismo caño se bloqueaban para siempre.

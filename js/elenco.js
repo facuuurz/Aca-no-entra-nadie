@@ -5,6 +5,7 @@ import { Person, Beast } from './actors.js';
 import { clamp, damp, suave, ang } from './pose.js';
 import { Suelto } from './caida.js';
 import { car } from './world.js';
+import { pixel } from './detalle.js';
 import { THIEF } from './data.js';
 import { FH } from './sim.js';
 export const NOMASK = ['volta', 'delivery', 'profe', 'ruth'];
@@ -18,7 +19,7 @@ export class Elenco {
     if (p.hand) { const c = (await glb('m/crowbar_01')).scene.clone(true), w = new T.Group(); w.add(c); w.scale.setScalar(100); w.position.set(9, 1, 0); w.rotation.set(1.57, 0, 1.4); w.visible = false; p.hand.add(w); p.bar = w; } return p;
   }
   // silueta que se ve a través de las paredes cuando mirás un piso sin techo
-  rayos(p, tier) { const m = (this.xm ||= {})[tier] ||= new T.MeshBasicMaterial({ color: [0, '#5a4708', '#66330c', '#6b1210'][tier], blending: T.AdditiveBlending, depthFunc: T.GreaterDepth, depthWrite: false, fog: false }); const l = []; p.m.traverse(o => { if (o.isSkinnedMesh && o.visible) l.push(o); }); p.xr = l.map(o => { const x = new T.SkinnedMesh(o.geometry, m); x.bind(o.skeleton, o.bindMatrix); x.position.copy(o.position); x.quaternion.copy(o.quaternion); x.scale.copy(o.scale); x.renderOrder = 1; o.renderOrder = 2; x.frustumCulled = false; x.visible = false; o.parent.add(x); return x; }); }
+  rayos(p, tier) { const m = (this.xm ||= {})[tier] ||= new T.MeshBasicMaterial({ color: [0, '#5a4708', '#66330c', '#6b1210'][tier], blending: T.AdditiveBlending, depthFunc: T.GreaterDepth, depthWrite: false, fog: false }); const l = []; p.m.traverse(o => { if (o.isSkinnedMesh && o.visible && o !== p.sombra) l.push(o); }); p.xr = l.map(o => { const x = new T.SkinnedMesh(o.geometry, m); x.bind(o.skeleton, o.bindMatrix); x.position.copy(o.position); x.quaternion.copy(o.quaternion); x.scale.copy(o.scale); x.renderOrder = 1; o.renderOrder = 2; x.boundingSphere = o.boundingSphere; o.userData.rayo = x; x.visible = false; o.parent.add(x); return x; }); }
   util(p, k) { // notebook, celular y esposas: se crean cuando hacen falta
     const u = p.ut ||= {}; if (u[k]) return u[k]; const M = Elenco.M ||= { neg: std('#16181c', .4, .4), pan: new T.MeshStandardMaterial({ color: '#0a1a12', emissive: '#4dffa0', emissiveIntensity: 1.6 }), met: std('#d4d9de', .25, .95) }; const g = new T.Group();
     if (k === 'compu') { g.add(mesh(new T.BoxGeometry(.3, .014, .21), M.neg, 0, 0, 0)); const s = new T.Group(); s.position.set(0, .006, .1); s.rotation.x = .32; s.add(mesh(new T.BoxGeometry(.3, .2, .01), M.neg, 0, .1, 0), (() => { const q = mesh(new T.PlaneGeometry(.27, .17), M.pan, 0, .1, -.007, false); q.rotation.y = Math.PI; return q; })()); g.add(s); g.position.set(.03, 1.0, .36); p.g.add(g); }
@@ -31,7 +32,7 @@ export class Elenco {
     const v = this.v, L = v.L; this.limpia(); v.people = []; v.holo = null; await Promise.all(L.waves.map((w, i) => this.persona(i, w[0]))); v.cops = await Promise.all(['Police_Male_01', 'Police_Male_07'].map(m => new Person({ model: m, rol: 'poli' }).init())); for (const c of v.cops) { c.g.visible = false; v.G.add(c.g); }
     v.pcar = this.patrullero(); v.pcar.visible = false; v.G.add(v.pcar); v.mobs = [];
     for (const m of S.mobs) { let o; if (m.t === 'perro' || m.t === 'gansos') { o = await new Beast(m.t).init(); v.G.add(o.g); } else if (m.t === 'garita') { o = await new Person({ model: 'Security_Male_01', rol: 'poli' }).init(); v.G.add(o.g); } else o = { dv: [...v.dv.values()].find(w => w.d.uid === m.d.uid) }; o.t = m.t; v.mobs.push(o); }
-    if (S.dev.some(d => d.t === 'holograma')) { v.holo = await new Person({ model: 'Business_Female_03' }).init(); v.holo.g.traverse(m => { if (m.isMesh) { m.material = new T.MeshBasicMaterial({ color: '#4fd4ff', transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false }); m.castShadow = false; } }); v.holo.g.visible = false; v.G.add(v.holo.g); }
+    if (S.dev.some(d => d.t === 'holograma')) { v.holo = await new Person({ model: 'Business_Female_03' }).init(); v.holo.sombra?.removeFromParent(); v.holo.g.traverse(m => { if (m.isMesh) { m.material = new T.MeshBasicMaterial({ color: '#4fd4ff', transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false }); m.castShadow = false; } }); v.holo.g.visible = false; v.G.add(v.holo.g); }
   }
   limpia() { const v = this.v; for (const p of [...v.people, ...v.cops, ...v.mobs, v.holo]) if (p?.g) { v.G.remove(p.g); p.dispose?.(); } if (v.pcar) { v.G.remove(v.pcar); v.pcar = null; } this.sueltos.clear(); this.held.clear(); }
   // El patrullero lleva puertas que se abren del lado de la casa. El auto mira hacia -x.
@@ -40,7 +41,7 @@ export class Elenco {
     for (const [x0, x1] of [[.12, .98], [-.86, .06]]) { const w = x1 - x0, h = new T.Group(); h.position.set(x0, .36, -.905); h.add(mesh(new T.BoxGeometry(w, .6, .045), blanco, w / 2, .3, 0), mesh(new T.BoxGeometry(w * .8, .32, .03), vid, w / 2 - (x0 < 0 ? -.05 : .05), .77, .01), mesh(new T.BoxGeometry(.16, .03, .03), osc, w - .14, .5, -.03)); if (letra) { const g = new T.PlaneGeometry(w - .01, .42), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (1.05 - (uv.getX(i) ? x0 : x1)) / 2.1); const d = mesh(g, letra, w / 2, .35, -.025, false); d.rotation.y = Math.PI; h.add(d); } const hueco = mesh(new T.BoxGeometry(w - .04, .98, .02), osc, (x0 + x1) / 2, .84, -.874, false); hueco.visible = false; c.add(h, hueco); c.puertas.push({ h, hueco, k: 0, m: 0 }); }
     c.ruedas = c.children.filter(o => o.geometry?.type === 'CylinderGeometry' && Math.abs(o.position.y - .3) < .02); for (const r of c.ruedas) r.rotation.order = 'XYZ'; return c;
   }
-  lod(p) { const c = this.v.S.active, g = p.g.position; bola.center.set(g.x, g.y + .9, g.z); const d = c.position.distanceTo(g); p.lod = !fr.intersectsSphere(bola) ? 2 : d > 30 ? 1 : 0; }
+  lod(p) { const c = this.v.S.active, g = p.g.position; bola.center.set(g.x, g.y + .9, g.z); const d = c.position.distanceTo(g); p.lod = !fr.intersectsSphere(bola) ? 2 : d > 30 ? 1 : 0; p.nivel?.(Math.max(.3, d - .9) * this.pix); }
   // en qué parte del cruce de una ventana o un murete está el cuerpo, de -1 a 1
   cruce(x, z, r, ops, o0) { o0.u = null; o0.b = .95; for (const V of this.v.W.ops) { const o = V.o; if (o.t !== 'window' || !ops[o.i]) continue; const a = o.o === 'h' ? z - o.z : x - o.x, b = o.o === 'h' ? x - o.x : z - o.z; if (Math.abs(b) < o.w / 2 + .1 && Math.abs(a) < .75) { const f = o.o === 'h' ? Math.cos(r) : Math.sin(r); o0.u = a / .75 * (f < 0 ? -1 : 1); } } return o0; }
   salto(p, h, x, ops) { const q = this.cruce(h.sx, h.z, h.r, ops, this.hp ||= {}); if (q.u == null) { const y = h.y - (h.up ? FH : 0); p.sb = y >= (p.sy ?? -1) ? -1 : 1; p.sy = y; q.u = p.sb * (1 - clamp(y / .5, 0, 1) * .95); q.b = .68; } x.u = q.u; x.marco = q.b - (h.y - (h.up ? FH : 0)); }
@@ -61,7 +62,7 @@ export class Elenco {
     return atras;
   }
   sync(s, dt, t, lv) {
-    const v = this.v, { W, S, L, g } = v, cam = S.active; fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const piso = (sx, z, up) => up ? .02 : g.roomAt(sx, z) >= 0 ? .022 : Math.abs(z) < L.lot[1] / 2 ? .015 : 0;
+    const v = this.v, { W, S, L, g } = v, cam = S.active; this.pix = pixel(cam, S.r.domElement.height); fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const piso = (sx, z, up) => up ? .02 : g.roomAt(sx, z) >= 0 ? .022 : Math.abs(z) < L.lot[1] / 2 ? .015 : 0;
     { const G = v.W.gate; this.pt = damp(this.pt || 0, s.porton ? 1 : 0, 3, dt); G.rotation.y = this.pt * 1.75; } const P = s.police, zc = W.bounds.zF + 5.2; this.auto(P, dt, t, zc); const pc = v.pcar.position, tor = [], ahora = this.tmp ||= new Set(); ahora.clear();
     s.th.forEach((h, i) => {
       const p = v.people[i]; if (!p) return; const x = this.x[i] ||= {}, ph = h.ar?.ph; if (p.cur == null) { p.sale = 0; p.at = 0; p.rr = h.r; p.dy = 0; p.ly = null; }

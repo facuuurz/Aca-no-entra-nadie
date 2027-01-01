@@ -38,6 +38,21 @@ function getUv( faceDirVector, normal, uvAxis, projectionAxis, radius, sideLengt
 
 }
 
+// Versiones lejanas sobre los mismos vértices: un solo bisel por borde, y después sin las esquinas.
+function gruesas( n, s, radio ) {
+
+	const lineas = [ 0, s, s + 1, n ], a = [], b = [];
+	for ( let cara = 0; cara < 6; cara ++ ) for ( let i = 0; i < 3; i ++ ) for ( let j = 0; j < 3; j ++ ) {
+
+		const v = ( y, x ) => cara * ( n + 1 ) * ( n + 1 ) + lineas[ y ] * ( n + 1 ) + lineas[ x ];
+		const t = [ v( i, j ), v( i + 1, j ), v( i, j + 1 ), v( i + 1, j ), v( i + 1, j + 1 ), v( i, j + 1 ) ];
+		a.push( ...t ); if ( i === 1 || j === 1 ) b.push( ...t );
+
+	}
+	return [ { index: a, err: radio * .15 }, { index: b, err: radio * .5 } ];
+
+}
+
 /**
  * A special type of box geometry with rounded corners and edges.
  *
@@ -94,12 +109,9 @@ class RoundedBoxGeometry extends BoxGeometry {
 		// if totalSegments is 1, no rounding is needed - return regular box
 		if ( totalSegments === 1 ) return;
 
-		const geometry2 = this.toNonIndexed();
-
-		this.index = null;
-		this.attributes.position = geometry2.attributes.position;
-		this.attributes.normal = geometry2.attributes.normal;
-		this.attributes.uv = geometry2.attributes.uv;
+		// Con índice: cada cara ya trae sus propios vértices, así que no hace falta repetirlos por triángulo (216 en vez de 900).
+		this.clearGroups();
+		this.userData.grueso = gruesas( totalSegments, segments, radius );
 
 		//
 

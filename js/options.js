@@ -1,7 +1,7 @@
 const channels = {music:'Música y tensión',fx:'Efectos',ambient:'Ambiente',voice:'Voz del altavoz'};
 // Las primeras once existen desde la versión anterior. Las nuevas se acomodan sin pisar lo que el jugador eligió.
 const viejas = {'1':'Sirena','2':'Luces','3':'Altavoz','4':'911',c:'Cámaras',v:'Vista',n:'Empezar noche',r:'Vender',z:'Deshacer',q:'Girar izquierda',e:'Girar derecha'};
-const nuevas = {k:'Catálogo',t:'Taller de mejoras',x:'Mover equipo',y:'Rehacer',g:'Cobertura',f:'Seguir personaje',m:'Silenciar'};
+const nuevas = {k:'Catálogo',t:'Taller de mejoras',x:'Mover equipo',y:'Rehacer',g:'Cobertura',f:'Seguir personaje',m:'Silenciar',h:'Ayuda y controles'};
 export const actions = {...viejas,...nuevas};
 const keys = '1234567890abcdefghijklmnoqrstuvwxyz';
 const volume = v => Number.isFinite(v) ? Math.max(0,Math.min(100,v)) : 100;

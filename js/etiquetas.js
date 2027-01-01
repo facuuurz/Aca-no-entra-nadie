@@ -62,7 +62,7 @@ const svg = id => `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy
 export class Etiquetas {
   // proyectar(x, y, z) → [px, py, delante, distancia]
   constructor(capa, { nombre, nivel, tocar }) { this.capa = capa; this.nombre = nombre; this.nivel = nivel; this.tocar = tocar; this.l = []; }
-  limpiar() { for (const q of this.l) { q?.e.remove(); q?.y.remove(); q?.hilo.remove(); } this.l = []; for (const y of this.voz || []) y.remove(); this.voz = []; }
+  limpiar() { for (const q of this.l) { q?.e.remove(); q?.y.remove(); q?.hilo.remove(); } this.l = []; for (const y of this.voz || []) y?.remove(); this.voz = []; }
   // Globos de la policía
   policia(cops, proyectar, th = []) { cops.forEach((c, i) => { let y = (this.voz ||= [])[i]; if (!c.say || !c.vis) { if (y) y.hidden = true; return; } if (!y) { y = this.voz[i] = document.createElement('div'); y.className = 'say cana'; this.capa.append(y); } const [x, q, ok] = proyectar(c.x, c.y + 2.1, c.z); y.hidden = !ok; if (y.textContent !== c.say) y.textContent = c.say; const t = th[c.th], lado = t?.say ? (proyectar(t.x, t.y + 2, t.z)[0] > x ? -1 : 1) : 0; y.style.transform = `translate(${x + lado * 96}px,${q - 6 + Math.abs(lado) * 34}px) translate(-50%,-100%)`; }); }
   crear(i, h) {
