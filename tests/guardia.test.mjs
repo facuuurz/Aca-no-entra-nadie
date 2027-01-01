@@ -99,7 +99,9 @@ test('historial diario: mejor puntaje, intentos, racha y datos rotos',()=>{
   assert.equal(r.racha,2); assert.equal(r.record,true);
   const peor=anotar(storage,turno('2026-12-21'),noche(false,0),0);
   assert.equal(peor.record,false); assert.equal(peor.hist.at(-1).intentos,2); assert.equal(peor.mejor,r.mejor);
-  assert.equal(registro(storage,'2026-12-24').racha,0);
+  assert.equal(registro(storage,'2026-12-24').racha,0); assert.equal(registro(storage,'2026-12-24').total,2);
+  for (let i=0;i<130;i++) anotar(storage,turno(new Date(Date.UTC(2027,0,1)+i*2*864e5).toISOString().slice(0,10)),noche(true,1),0);
+  const largo=registro(storage); assert.equal(largo.total,132); assert.equal(largo.hist.length,120);
   storage.setItem('acanoentranadie1d','{'); assert.deepEqual(registro(storage).hist,[]);
 });
 import {mejorar,mudanza,nuevo,vender,presupuesto,desgaste} from '../js/mejoras.js';

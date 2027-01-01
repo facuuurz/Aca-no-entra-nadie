@@ -34,6 +34,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python tests/browser.py --root dist/web --shots dist/capturas
           python tests/tutorial.py --root dist/web --shots dist/capturas
+          python tests/sinred.py --root dist/web
       - uses: actions/upload-artifact@v6
         with:
           name: guardia-web

@@ -2,6 +2,7 @@
 import { T, SKU, glb } from './kit.js';
 import { CLIPS } from './clips.js';
 import { Cuerpo, Marcha, C, clamp, damp, suave, ang } from './pose.js';
+import { familia, elegir, bulto, BULTO } from './detalle.js';
 import { RASGO, FONDO, ALIAS, POSE } from './poses.js';
 let LIB;
 export async function loadAnims() { if (LIB) return LIB; const a = await glb('p/anims'); LIB = {}; for (const c of a.animations) LIB[c.name] = c; return LIB; }
@@ -13,11 +14,20 @@ export class Person {
   async init() {
     await loadAnims(); const src = await glb('p/' + this.o.model); const m = this.m = SKU.clone(src.scene); this.g.add(m); m.updateMatrixWorld(true); let eye = null; m.traverse(b => { if (/Bip01_L_?Eye$|LEye$/.test(b.name)) { eye = b.getWorldPosition(new T.Vector3()); } if (b.name === 'Bip01_R_Hand') this.hand = b; if (b.name === 'Bip01_L_Hand') this.handL = b; if (b.name === 'Bip01_Head') this.head = b; });
     m.traverse(s => { if (!s.isMesh) return; s.castShadow = true; s.receiveShadow = true; s.frustumCulled = false; const n = s.material.name || ''; if (this.o.mask && /opac/.test(n)) { s.visible = false; return; } s.material = s.material.clone(); (this.mats ||= []).push(s.material); s.material.envMapIntensity = .8; if (/opac/.test(n)) { s.material.alphaTest = .4; s.material.transparent = false; s.material.side = T.DoubleSide; } if (this.o.tint && /body/.test(n)) s.material.color.set(this.o.tint);
-      if (this.o.mask && eye) { const key = s.geometry.uuid; if (!maskDone.has(key)) { const g = s.geometry.clone(), c = g.attributes.position.count, col = new Float32Array(c * 3), v = new T.Vector3(), isH = /head/.test(n); for (let i = 0; i < c; i++) { s.getVertexPosition(i, v); v.applyMatrix4(s.matrixWorld); let k = 1; if (Math.abs(v.x) > .53 && v.y < 1.2) k = .05; else if (isH && v.y > eye.y - .2 && !(Math.abs(v.y - eye.y) < .02 && v.z > eye.z - .05 && Math.abs(v.x) < .062)) k = .045; col.set([k, k, k], i * 3); } g.setAttribute('color', new T.BufferAttribute(col, 3)); maskDone.set(key, g); } s.geometry = maskDone.get(key); s.material.vertexColors = true; } });
+      if (this.o.mask && eye) { const key = s.geometry.uuid; if (!maskDone.has(key)) { const g = new T.BufferGeometry(); for (const a in s.geometry.attributes) g.setAttribute(a, s.geometry.attributes[a]); g.setIndex(s.geometry.index); const c = g.attributes.position.count, col = new Float32Array(c * 3), v = new T.Vector3(), isH = /head/.test(n); for (let i = 0; i < c; i++) { s.getVertexPosition(i, v); v.applyMatrix4(s.matrixWorld); let k = 1; if (Math.abs(v.x) > .53 && v.y < 1.2) k = .05; else if (isH && v.y > eye.y - .2 && !(Math.abs(v.y - eye.y) < .02 && v.z > eye.z - .05 && Math.abs(v.x) < .062)) k = .045; col.set([k, k, k], i * 3); } g.setAttribute('color', new T.BufferAttribute(col, 3)); maskDone.set(key, g); g.userData = {}; const f = s.geometry.userData.niveles; if (f) familia(g, f.slice(1).map(x => ({ index: x.g.index, err: x.err }))); } s.geometry = maskDone.get(key); s.material.vertexColors = true; } });
+    this.arma(m);
     const r = this.r = RASGO[this.o.id] || RASGO[this.o.rol] || (DAMA.test(this.o.model) ? RASGO.dama : RASGO.base);
     this.cuerpo = new Cuerpo(this.g, m); this.marcha = new Marcha([...new Set([r.marcha, CLIPS[r.marcha].v < 1.4 ? DAMA.test(this.o.model) ? 'walk_f' : 'walk_fast' : 'run_slow', 'run_slow', r.corre, 'run_fast'])].sort((a, b) => CLIPS[a].v - CLIPS[b].v)); this.oq = { con: this.marcha.con, quieto: true, gira: false, alturaEn: null, lk: null, manoMundo: null };
     this.mx = new T.AnimationMixer(m); this.fondo = this.accion(r.reposo); this.fondo.w = 1; this.fondo.a.time = Math.random() * 3; this.pesos(); this.mx.update(0); return this;
   }
+  // Un esqueleto por persona en vez de uno por malla, recorte por cámara y una malla liviana que solo hace sombra.
+  arma(m) {
+    const l = this.mallas = []; m.traverse(o => { if (o.isSkinnedMesh) l.push(o); }); if (!l.length) return; const e = l[0].skeleton, inv = l[0].matrixWorld.clone().premultiply(this.g.matrixWorld.clone().invert()).invert(), esfera = new T.Sphere(new T.Vector3(0, .95, 0), 1.6).applyMatrix4(inv);
+    for (const o of l) { if (o !== l[0] && o.skeleton.bones.length === e.bones.length && o.skeleton.bones.every((b, i) => b === e.bones[i])) { o.skeleton.dispose(); o.bind(e, o.bindMatrix); } o.boundingSphere = esfera; o.frustumCulled = true; }
+    const v = l.filter(o => o.visible && !/opac/.test(o.material.name) && o.skeleton === e); if (!v.length) return; const b = this.sombra = new T.SkinnedMesh(bulto(this.o.model + v.length, v), BULTO); b.name = 'bulto'; b.bind(e, l[0].bindMatrix); b.position.copy(l[0].position); b.quaternion.copy(l[0].quaternion); b.scale.copy(l[0].scale); b.boundingSphere = esfera; b.castShadow = true; for (const o of l) o.castShadow = false; l[0].parent.add(b);
+  }
+  // tol: metros que ocupa un píxel donde está parada
+  nivel(tol) { for (const o of this.mallas) { const f = o.geometry.userData.niveles; if (!f) continue; const n = elegir(f, tol, o.userData.nv || 0); if (n !== (o.userData.nv || 0)) { o.userData.nv = n; o.geometry = f[n].g; if (o.userData.rayo) o.userData.rayo.geometry = f[n].g; } } }
   accion(n) { if (this.ac[n]) return this.ac[n]; const a = this.mx.clipAction(LIB[n] || LIB.idle_neutral), lo = !!CLIPS[n]?.v; a.setLoop(T.LoopRepeat, Infinity); if (lo) a.setEffectiveTimeScale(0); a.setEffectiveWeight(0); a.play(); return this.ac[n] = { n, a, w: 0, lo, d: a.getClip().duration }; }
   // compatibilidad: elegir un estado por nombre
   play(k, f) { k = ALIAS[k] || k; if (this.h0.an !== k) this.h0.an = k; if (!this.cur) this.cur = k; }

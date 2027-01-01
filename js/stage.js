@@ -1,12 +1,12 @@
 // Cámara, luces, cielo y posprocesado
-import { T, hdr } from './kit.js';
+import { T, hdr, calidad } from './kit.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { N8AOPass } from '../vendor/N8AO.js';
+import { Sombras } from './sombras.js';
 const V = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const HASH = 'float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}';
 const CCTV = `vec3 cctv(vec3 c,vec2 uv,float t,float gain){float l=dot(c,vec3(.3,.59,.11));l=1.-exp(-l*gain);l=pow(l,.8);float n=h2(uv*vec2(913.,517.)+fract(t)*91.);l+=(n-.5)*.09;l*=.93+.07*sin(uv.y*620.);l*=.97+.03*sin(uv.y*9.-t*3.);float v=distance(uv,vec2(.5));l*=1.12-v*v*1.25;return mix(vec3(l*.86,l*1.,l*.93),vec3(l),.35);}`;
@@ -14,8 +14,8 @@ export const QUAL = { alta: { dpr: 1.5, ao: 1, grass: 34000, inner: 3, shadow: 2
 
 export class Stage {
   constructor(canvas, ql) {
-    this.Q = { ...QUAL[ql] }; this.ql = ql; const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = 1.25; r.info.autoReset = true;
-    const s = this.scene = new T.Scene(); s.fog = new T.FogExp2('#b98d78', .006); this.cam = new T.PerspectiveCamera(42, 1, .12, 260); this.cam.position.set(14, 10, 20); this.cctvCam = new T.PerspectiveCamera(70, 16 / 9, .08, 120); this.active = this.cam;
+    this.Q = { ...QUAL[ql] }; if (ql === 'baja') calidad.lado = 512; this.ql = ql; const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = 1.25; r.info.autoReset = true;
+    const s = this.scene = new T.Scene(); this.sombras = new Sombras(r, s); s.fog = new T.FogExp2('#b98d78', .006); this.cam = new T.PerspectiveCamera(42, 1, .12, 260); this.cam.position.set(14, 10, 20); this.cctvCam = new T.PerspectiveCamera(70, 16 / 9, .08, 120); this.active = this.cam;
     const c = this.ctl = new OrbitControls(this.cam, canvas); c.enableDamping = true; c.dampingFactor = .08; c.maxPolarAngle = 1.45; c.minDistance = 4; c.maxDistance = 46; c.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.PAN }; c.screenSpacePanning = false; c.zoomToCursor = true;
     const d = this.sun = new T.DirectionalLight('#fff', 3); d.castShadow = true; d.shadow.mapSize.set(this.Q.shadow, this.Q.shadow); const sc = d.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 90; d.shadow.bias = -.0004; d.shadow.normalBias = .035; s.add(d, d.target);
     this.hemi = new T.HemisphereLight('#cfd8ff', '#5a5040', .5); s.add(this.hemi);
@@ -39,7 +39,7 @@ export class Stage {
     this.build(); this.resize();
   }
   build() {
-    const Q = this.Q; const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: Q.ao ? 0 : Q.ms }); const c = this.comp = new EffectComposer(this.r, rt); if (Q.ao) { const a = this.ao = new N8AOPass(this.scene, this.cam, 4, 4); Object.assign(a.configuration, { aoRadius: 1.1, distanceFalloff: .6, intensity: 2.6, gammaCorrection: false, halfRes: true, depthAwareUpsampling: true }); a.setQualityMode('Low'); a.autoDetectTransparency = false; a.configuration.transparencyAware = false; if (a.beautyRenderTarget) a.beautyRenderTarget.samples = Q.ms; c.addPass(a); }
+    const Q = this.Q; const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: Q.ao ? 0 : Q.ms }); const c = this.comp = new EffectComposer(this.r, rt); 
     // N8AO también dibuja la escena. El escalado adaptativo debe conservar ese paso.
     this.rp = new RenderPass(this.scene, this.cam);
     this.rp.enabled = !this.ao;
@@ -62,7 +62,9 @@ export class Stage {
     for (let i = 1; i < end.length; i += 2) end[i] = 1;
     g.setAttribute('tip', new T.BufferAttribute(end, 1));
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 0 } }, vertexShader: 'uniform float t;attribute float tip;void main(){vec3 p=position;p.y=mod(p.y-t*17.,18.);p+=tip*vec3(.085,.46,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: 'uniform float k;void main(){gl_FragColor=vec4(.55,.62,.75,.2*k);}' }); const r = new T.LineSegments(g, m); r.frustumCulled = false; r.visible = false; return r; }
-  async loadEnv() { const pm = new T.PMREMGenerator(this.r); const [a, b] = await Promise.all([hdr('env_belfast_sunset'), hdr('env_qwantani_night')]); this.envD = pm.fromEquirectangular(a).texture; this.envN = pm.fromEquirectangular(b).texture; a.dispose(); b.dispose(); pm.dispose(); this.setNight(this.night); }
+  // La oclusión ambiental pesa 292 KB: solo se baja si la calidad elegida la usa.
+  async sumarAO() { const Q = this.Q; if (!Q.ao || this.ao) return; const { N8AOPass } = await import('../vendor/N8AO.js'); const a = this.ao = new N8AOPass(this.scene, this.cam, 4, 4); Object.assign(a.configuration, { aoRadius: 1.1, distanceFalloff: .6, intensity: 2.6, gammaCorrection: false, halfRes: true, depthAwareUpsampling: true }); a.setQualityMode('Low'); a.autoDetectTransparency = false; a.configuration.transparencyAware = false; if (a.beautyRenderTarget) a.beautyRenderTarget.samples = Q.ms; this.comp.insertPass(a, 0); this.resize(); }
+  async loadEnv() { await this.sumarAO(); const pm = new T.PMREMGenerator(this.r); const [a, b] = await Promise.all([hdr('env_belfast_sunset'), hdr('env_qwantani_night')]); this.envD = pm.fromEquirectangular(a).texture; this.envN = pm.fromEquirectangular(b).texture; a.dispose(); b.dispose(); pm.dispose(); this.setNight(this.night); }
   setNight(n) {
     this.night = n; const L = (a, b) => a + (b - a) * n, C = (a, b) => new T.Color(a).lerp(new T.Color(b), n); this.skyU.n.value = n; const s = this.sun; const day = new T.Vector3(18, 14, 15), moon = new T.Vector3(-13, 21, 12); s.position.copy(n < .55 ? day : moon); const w = Math.abs(n - .55); const dim = Math.min(1, w / .18); s.color.set(n < .55 ? '#ffdaaf' : '#6fa8ff'); s.intensity = (n < .55 ? 3.5 * (1 - n * 1.2) : .85) * dim * (1 - this.storm * .55); this.skyU.sd.value.copy(day).normalize(); this.hemi.color.copy(C('#d2d0dc', '#4a63a0')); this.hemi.groundColor.copy(C('#75664f', '#151515')); this.hemi.intensity = L(.7, .3);
     this.scene.environment = n < .5 ? this.envD : this.envN; this.scene.environmentIntensity = n < .5 ? .62 * (1 - n * 1.5) : .1 + (1 - n) * .1; this.scene.fog.color.copy(C('#abbad4', '#0a2351')); this.scene.fog.density = L(.009, .015) + this.haze * .035 + this.storm * .006; this.r.toneMappingExposure = (L(.97, 1.48)) * (this.exS = (this.exS ?? 1) + ((this.exK || 1) - (this.exS ?? 1)) * .06); if (this.line) this.line.material.color.copy(C('#5c4038', '#080a11')); if (this.bloom) this.bloom.threshold = L(1.25, .92); this.grade.uniforms.dusk.value = n; this.grade.uniforms.sat.value = L(1.19, 1.16);
